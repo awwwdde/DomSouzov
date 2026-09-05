@@ -59,6 +59,20 @@ function toLocalInput(iso: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/** Дата публикации новости (created_at) → Date для фильтров и сортировки. */
+function newsDate(row: typeof EMPTY): Date | null {
+  if (!row.created_at) return null;
+  const d = new Date(row.created_at);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** Дата публикации в человекочитаемом виде для колонки таблицы. */
+function formatNewsDate(row: typeof EMPTY): string {
+  const d = newsDate(row);
+  if (!d) return '—';
+  return d.toLocaleDateString('ru-RU', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
 export default function AdminNews() {
   return (
     <AdminCrudPage
@@ -67,9 +81,13 @@ export default function AdminNews() {
       columns={[
         { key: 'tag_ru', label: 'Рубрика' },
         { key: 'title_ru', label: 'Заголовок (RU)' },
+        { key: 'created_at', label: 'Дата', render: (r: typeof EMPTY) => formatNewsDate(r) },
         { key: 'is_lead', label: 'Лид', render: (r: typeof EMPTY) => r.is_lead ? '★' : '' },
         { key: 'is_active', label: 'Активно', render: (r: typeof EMPTY) => r.is_active ? '✓' : '✗' },
       ]}
+      searchKeys={['title_ru', 'title_en', 'tag_ru', 'excerpt_ru']}
+      getDate={newsDate}
+      defaultSort="date-desc"
       fetchFn={adminApi.getNews}
       deleteFn={adminApi.deleteNews}
       renderForm={(item, onSave, onCancel) => (

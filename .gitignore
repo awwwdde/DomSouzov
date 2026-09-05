@@ -9,3 +9,15 @@ uploads/
 venv/
 .venv/
 .cursor/
+
+# AI-инструменты и агентские скиллы (локальные, не версионируем)
+.claude/
+.agents/
+.cursor/
+.windsurf/
+.aider*/
+.continue/
+.gemini/
+.codex/
+.mcp.json
+skills-lock.json

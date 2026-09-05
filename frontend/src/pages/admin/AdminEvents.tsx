@@ -76,6 +76,29 @@ function parseOccs(s: string): Occ[] {
   }
 }
 
+/** EN-дата вида "20 DEC 2025" → Date (для фильтров и сортировки в списке). */
+function parseEnDate(s: string): Date | null {
+  const m = (s || '').match(/(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})/);
+  if (!m) return null;
+  const mi = EN_MON.indexOf(m[2].toUpperCase());
+  if (mi < 0) return null;
+  return new Date(Number(m[3]), mi, Number(m[1]));
+}
+
+/**
+ * Дата мероприятия для списка админки.
+ * У мультидатных событий берём ПОСЛЕДНИЙ сеанс — событие считается прошедшим,
+ * только когда прошли все его даты.
+ */
+function eventDate(row: typeof EMPTY): Date | null {
+  const occs = parseOccs(row.dates);
+  if (occs.length) {
+    const dates = occs.map((o) => parseEnDate(o.date_en)).filter((d): d is Date => d !== null);
+    if (dates.length) return new Date(Math.max(...dates.map((d) => d.getTime())));
+  }
+  return parseEnDate(row.date_en) ?? parseEnDate(row.date);
+}
+
 export default function AdminEvents() {
   return (
     <AdminCrudPage
@@ -89,6 +112,10 @@ export default function AdminEvents() {
         { key: 'price_ru', label: 'Цена' },
         { key: 'is_active', label: 'Активно', render: (r: typeof EMPTY) => r.is_active ? '✓' : '✗' },
       ]}
+      searchKeys={['title_ru', 'title_en', 'date', 'date_en', 'hall_ru', 'tag_ru']}
+      getDate={eventDate}
+      splitPast
+      defaultSort="date-asc"
       fetchFn={adminApi.getEvents}
       deleteFn={adminApi.deleteEvent}
       renderForm={(item, onSave, onCancel) => (

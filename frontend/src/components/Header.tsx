@@ -5,7 +5,9 @@ import { Eye, Menu, X } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { useVisionModeContext } from '../context/VisionModeContext';
 import VisionModePanel from './VisionModePanel';
+import SocialIcon from './SocialIcon';
 import { useReducedMotionActive } from '../lib/motion';
+import { useSocials } from '../lib/socials';
 
 /* ============================================================ */
 /* HEADER — однорядная editorial-шапка.                          */
@@ -29,6 +31,7 @@ export default function Header() {
   const { lang, setLang } = useSite();
   const { panelOpen, setPanelOpen, settings } = useVisionModeContext();
   const reduced = useReducedMotionActive();
+  const socials = useSocials();
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -89,6 +92,25 @@ export default function Header() {
           </Link>
 
           <div className="flex items-center gap-2 md:gap-3">
+            {/* Соцсети: те же круглые кнопки, что и остальные утилиты шапки.
+                На узких экранах прячем — они дублируются в раскрытом меню. */}
+            {socials.length > 0 ? (
+              <div className="mr-1 hidden items-center gap-2 border-r border-line pr-3 lg:flex">
+                {socials.map((s) => (
+                  <a
+                    key={s.href}
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${iconBtn} hover:text-accent`}
+                    aria-label={s.label}
+                    title={s.label}
+                  >
+                    <SocialIcon kind={s.kind} size={19} />
+                  </a>
+                ))}
+              </div>
+            ) : null}
             <button
               type="button"
               className={`${iconBtn} w-auto px-4 text-[11px] font-bold uppercase tracking-[0.16em]`}
@@ -177,6 +199,28 @@ export default function Header() {
                 >
                   {lang === 'ru' ? 'Мероприятия' : 'Programme'}
                 </button>
+
+                {/* Соцсети в меню — для экранов, где их нет в шапке. */}
+                {socials.length > 0 ? (
+                  <div className="mt-6 flex items-center gap-2.5 lg:hidden">
+                    <span className="mr-1 text-[10px] font-bold uppercase tracking-[0.22em] text-muted">
+                      {lang === 'ru' ? 'Соцсети' : 'Social'}
+                    </span>
+                    {socials.map((s) => (
+                      <a
+                        key={s.href}
+                        href={s.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`${iconBtn} hover:text-accent`}
+                        aria-label={s.label}
+                        title={s.label}
+                      >
+                        <SocialIcon kind={s.kind} size={19} />
+                      </a>
+                    ))}
+                  </div>
+                ) : null}
               </motion.div>
             </motion.nav>
           )}

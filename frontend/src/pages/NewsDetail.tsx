@@ -12,6 +12,7 @@ import { formatNewsLongDate, formatNewsShortDate } from '../lib/newsDates';
 import { parseContentBlocks, firstTextBlock } from '../lib/richText';
 import { fadeUp, transitionBase, useReducedMotionActive } from '../lib/motion';
 import { imgAttrs } from '../lib/img';
+import RelatedMedia from '../components/RelatedMedia';
 
 function mediaUrl(path: string) {
   if (!path) return '';
@@ -60,9 +61,13 @@ export default function NewsDetail() {
   const contentBlocks = parseContentBlocks(l(article.content));
   const excerpt = l(article.excerpt).trim();
 
-  const related = (content?.news ?? [])
-    .filter((n) => n.id !== article.id && n.tag.ru === article.tag.ru)
-    .slice(0, 3);
+  // Сначала та же рубрика, затем добираем остальными — в ряду всегда 3 карточки.
+  const related = (() => {
+    const others = (content?.news ?? []).filter((n) => n.id !== article.id);
+    const sameTag = others.filter((n) => n.tag.ru === article.tag.ru);
+    const rest = others.filter((n) => n.tag.ru !== article.tag.ru);
+    return [...sameTag, ...rest].slice(0, 3);
+  })();
 
   const seoDesc = excerpt || firstTextBlock(contentBlocks).slice(0, 200) || l(article.title);
   const seoImage = article.image ? mediaUrl(article.image) : undefined;
@@ -266,17 +271,7 @@ export default function NewsDetail() {
             <div className="grid gap-10 md:grid-cols-3 md:gap-8">
               {related.map((nw) => (
                 <Link key={nw.id} to={`/news/${nw.id}`} className="group flex flex-col">
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-paper-soft">
-                    {nw.image ? (
-                      <img
-                        {...imgAttrs(mediaUrl(nw.image), '(min-width:768px) 33vw, 100vw', 640)}
-                        alt={l(nw.title)}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
-                      />
-                    ) : null}
-                  </div>
+                  <RelatedMedia src={nw.image ? mediaUrl(nw.image) : null} alt={l(nw.title)} />
                   <div className="mt-4 flex items-baseline justify-between gap-3 border-b border-ink pb-2 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-ink-soft">
                     <span>{l(nw.tag)}</span>
                     <span className="tabular-nums">{formatNewsShortDate(nw, lang)}</span>

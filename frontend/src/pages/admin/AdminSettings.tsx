@@ -457,7 +457,7 @@ const PAGES: PageDef[] = [
         fields: [
           { key: 'social_vk', label: 'ВКонтакте', type: 'text', single: true, hint: 'Полная ссылка https://vk.com/...' },
           { key: 'social_max', label: 'MAX', type: 'text', single: true, hint: 'Полная ссылка на профиль в мессенджере MAX.' },
-          { key: 'social_tg', label: 'Telegram', type: 'text', single: true, hint: 'Полная ссылка https://t.me/...' },
+          { key: 'social_dzen', label: 'Дзен', type: 'text', single: true, hint: 'Полная ссылка https://dzen.ru/...' },
           {
             key: 'footer_socials',
             label: 'Свой список соцсетей',

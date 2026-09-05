@@ -9,6 +9,7 @@ import ActionButton from '../components/ActionButton';
 import { formatDayMonthFromEvent } from '../lib/eventDates';
 import { parseContentBlocks, firstTextBlock } from '../lib/richText';
 import { imgAttrs } from '../lib/img';
+import RelatedMedia from '../components/RelatedMedia';
 
 function mediaUrl(path: string) {
   if (!path) return '';
@@ -44,10 +45,14 @@ export default function EventDetail() {
   const dayHeader = formatDayMonthFromEvent(event, lang);
   const descBlocks = parseContentBlocks(l(event.description));
 
-  // Похожие события: тот же жанр, кроме текущего, до 3.
-  const related = (content?.events ?? [])
-    .filter((e) => e.id !== event.id && e.tag.ru === event.tag.ru)
-    .slice(0, 3);
+  // Похожие события: сначала тот же жанр, затем добираем любыми — всегда ровно 3
+  // карточки (если событий вообще хватает), чтобы ряд не оставался неполным.
+  const related = (() => {
+    const others = (content?.events ?? []).filter((e) => e.id !== event.id);
+    const sameTag = others.filter((e) => e.tag.ru === event.tag.ru);
+    const rest = others.filter((e) => e.tag.ru !== event.tag.ru);
+    return [...sameTag, ...rest].slice(0, 3);
+  })();
 
   const seoDesc =
     firstTextBlock(descBlocks).slice(0, 220) ||
@@ -317,17 +322,7 @@ export default function EventDetail() {
             <div className="grid gap-10 md:grid-cols-3 md:gap-8">
               {related.map((ev) => (
                 <Link key={ev.id} to={`/events/${ev.id}`} className="group flex flex-col">
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-paper-soft">
-                    {ev.image ? (
-                      <img
-                        {...imgAttrs(mediaUrl(ev.image), '(min-width:768px) 33vw, 100vw', 640)}
-                        alt={l(ev.title)}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
-                      />
-                    ) : null}
-                  </div>
+                  <RelatedMedia src={ev.image ? mediaUrl(ev.image) : null} alt={l(ev.title)} />
                   <div className="mt-4 flex items-baseline justify-between gap-3 border-b border-ink pb-2 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-ink-soft">
                     <span>{l(ev.tag)}</span>
                     <span className="tabular-nums">{formatDayMonthFromEvent(ev, lang)}</span>

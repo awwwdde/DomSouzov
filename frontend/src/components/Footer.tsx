@@ -4,6 +4,8 @@ import { useSite } from '../context/SiteContext';
 import { useReducedMotionActive } from '../lib/motion';
 import { revokeConsent } from '../lib/consent';
 import { usePhones, telHref } from '../lib/phones';
+import { useSocials } from '../lib/socials';
+import SocialIcon from './SocialIcon';
 
 /* ============================================================ */
 /* FOOTER — четырёхколоночная подвал-сетка в духе ZILART.       */
@@ -22,7 +24,6 @@ import { usePhones, telHref } from '../lib/phones';
  *  ListEditor в админке; колонки собираются группировкой по `column`. */
 type RawNavItem = { column?: unknown; label?: unknown; link?: unknown };
 type RawTile = { label?: unknown; link?: unknown };
-type RawSocial = { label?: unknown; url?: unknown };
 
 const DEFAULT_NAV: Array<{ column: { ru: string; en: string }; label: { ru: string; en: string }; link: string }> = [
   { column: { ru: 'Афиша', en: 'Programme' }, label: { ru: 'Афиша', en: 'Programme' }, link: '/events' },
@@ -102,20 +103,8 @@ export default function Footer() {
     .map((tile) => ({ label: pickItem(tile, 'label'), link: pickItem(tile, 'link') }))
     .filter((tile) => tile.label);
 
-  /* Соцсети: сначала произвольный список из админки, иначе — три
-     исторических ключа social_vk / social_max / social_tg.
-     Показываем только заполненные — без «мёртвых» href="#". */
-  const customSocials = list<RawSocial>('footer_socials', [])
-    .map((s) => ({ label: pickItem(s, 'label'), href: pickItem(s, 'url') }))
-    .filter((s) => s.label && s.href);
-  const legacySocials = (
-    [
-      { label: 'ВКонтакте', href: t('social_vk') },
-      { label: 'MAX', href: t('social_max') },
-      { label: 'Telegram', href: t('social_tg') },
-    ] as const
-  ).filter((s) => s.href && s.href.trim().length > 0);
-  const socials = customSocials.length > 0 ? customSocials : legacySocials;
+  /* Соцсети — общий источник с шапкой (см. lib/socials). */
+  const socials = useSocials();
 
   const brandTitle = t('footer_brand_title') || (ru ? 'Дом Союзов' : 'House of Unions');
 
@@ -230,12 +219,13 @@ export default function Footer() {
               {socials.length > 0 ? (
                 socials.map((s) => (
                   <a
-                    key={s.label}
+                    key={s.href}
                     href={s.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="border-b border-paper/30 pb-px text-paper transition hover:border-accent hover:text-accent"
+                    className="inline-flex items-center gap-2 border-b border-paper/30 pb-px text-paper transition hover:border-accent hover:text-accent"
                   >
+                    <SocialIcon kind={s.kind} size={16} />
                     {s.label}
                   </a>
                 ))
