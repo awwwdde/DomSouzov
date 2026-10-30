@@ -3,7 +3,8 @@ import AdminCrudPage from '../../components/admin/AdminCrudPage';
 import ImageUpload from '../../components/admin/ImageUpload';
 import RichTextArea from '../../components/admin/RichTextArea';
 import { adminApi } from '../../api/client';
-import { EVENT_CATEGORIES } from '../../lib/categories';
+import { useAdminTags } from '../../lib/categories';
+import { parseEventDate } from '../../lib/eventDates';
 
 const EMPTY = {
   id: 0,
@@ -14,12 +15,15 @@ const EMPTY = {
   dates: '',  // JSON-массив сеансов (мультидаты)
   hall_ru: 'Колонный зал', hall_en: 'Hall of Columns',
   tag_ru: '', tag_en: '',
+  tags: '',  // JSON-массив доп. тегов [{ru, en}]
   price_ru: '', price_en: '',
   description_ru: '', description_en: '',
   image: '',
   image_vertical: '',
   has_ticket: false,
   ticket_url: '',
+  ticket_widget: false,
+  ticket_widget_url: '',
   age_rating: '',
   is_featured: false,
   is_lead: false,
@@ -30,7 +34,16 @@ const EMPTY = {
 
 const AGE_OPTIONS = ['', '0+', '6+', '12+', '16+', '18+'];
 
-const CATEGORIES = EVENT_CATEGORIES;
+type TagValue = { ru: string; en: string };
+
+function parseTagValues(s: string): TagValue[] {
+  try {
+    const a = JSON.parse(s || '[]');
+    return Array.isArray(a) ? a.filter((x) => x && typeof x.ru === 'string' && x.ru) : [];
+  } catch {
+    return [];
+  }
+}
 
 // ── Мультидаты: форматирование сеансов из ISO (<input type="date">) ──────────
 const RU_MON = ['ЯНВ', 'ФЕВ', 'МАР', 'АПР', 'МАЙ', 'ИЮН', 'ИЮЛ', 'АВГ', 'СЕН', 'ОКТ', 'НОЯ', 'ДЕК'];
@@ -76,27 +89,39 @@ function parseOccs(s: string): Occ[] {
   }
 }
 
-/** EN-дата вида "20 DEC 2025" → Date (для фильтров и сортировки в списке). */
-function parseEnDate(s: string): Date | null {
-  const m = (s || '').match(/(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})/);
-  if (!m) return null;
-  const mi = EN_MON.indexOf(m[2].toUpperCase());
-  if (mi < 0) return null;
-  return new Date(Number(m[3]), mi, Number(m[1]));
+/** Дата сеанса/события: RU-строка (именно она показана в колонке «Дата»),
+ *  при неудаче — EN. Раньше брали EN, и опечатка в EN-дате ломала порядок:
+ *  на проде «13 ЯНВ 2027» имело EN «13 JUN 2027» и стояло после 30 января. */
+function rowDate(en: string, ru: string): Date | null {
+  return parseEventDate(ru || '') ?? parseEventDate(en || '');
+}
+
+function occDates(row: typeof EMPTY): Date[] {
+  return parseOccs(row.dates)
+    .map((o) => rowDate(o.date_en, o.date))
+    .filter((d): d is Date => d !== null)
+    .sort((x, y) => x.getTime() - y.getTime());
 }
 
 /**
- * Дата мероприятия для списка админки.
- * У мультидатных событий берём ПОСЛЕДНИЙ сеанс — событие считается прошедшим,
- * только когда прошли все его даты.
+ * Дата для деления на «Предстоящие / Прошедшие»: у мультидатных событий —
+ * ПОСЛЕДНИЙ сеанс (событие прошло, только когда прошли все его даты).
  */
 function eventDate(row: typeof EMPTY): Date | null {
-  const occs = parseOccs(row.dates);
-  if (occs.length) {
-    const dates = occs.map((o) => parseEnDate(o.date_en)).filter((d): d is Date => d !== null);
-    if (dates.length) return new Date(Math.max(...dates.map((d) => d.getTime())));
-  }
-  return parseEnDate(row.date_en) ?? parseEnDate(row.date);
+  const dates = occDates(row);
+  if (dates.length) return dates[dates.length - 1];
+  return rowDate(row.date_en, row.date);
+}
+
+/**
+ * Дата для сортировки — ПЕРВЫЙ сеанс, т.е. та, что видна в колонке «Дата».
+ * Раньше сортировали по последнему сеансу, и событие «13 января» (идущее
+ * до февраля) вставало после «30 января».
+ */
+function eventSortDate(row: typeof EMPTY): Date | null {
+  const dates = occDates(row);
+  if (dates.length) return dates[0];
+  return rowDate(row.date_en, row.date);
 }
 
 export default function AdminEvents() {
@@ -108,12 +133,17 @@ export default function AdminEvents() {
         { key: 'title_ru', label: 'Название (RU)' },
         { key: 'date', label: 'Дата' },
         { key: 'hall_ru', label: 'Зал' },
-        { key: 'tag_ru', label: 'Жанр' },
+        {
+          key: 'tag_ru',
+          label: 'Теги',
+          render: (r: typeof EMPTY) => [r.tag_ru, ...parseTagValues(r.tags).map((x) => x.ru)].filter(Boolean).join(', '),
+        },
         { key: 'price_ru', label: 'Цена' },
         { key: 'is_active', label: 'Активно', render: (r: typeof EMPTY) => r.is_active ? '✓' : '✗' },
       ]}
       searchKeys={['title_ru', 'title_en', 'date', 'date_en', 'hall_ru', 'tag_ru']}
       getDate={eventDate}
+      getSortDate={eventSortDate}
       splitPast
       defaultSort="date-asc"
       fetchFn={adminApi.getEvents}
@@ -126,14 +156,25 @@ export default function AdminEvents() {
 }
 
 function EventForm({ item, onSave, onCancel }: { item: unknown; onSave: () => void; onCancel: () => void }) {
+  const tags = useAdminTags();
+  const CATEGORIES = tags.map((t) => t.name);
   const [form, setForm] = useState(() => {
     const base = { ...EMPTY, ...(item as typeof EMPTY || {}) };
-    if (!base.tag_ru) {
-      base.tag_ru = CATEGORIES[0].ru;
-      base.tag_en = CATEGORIES[0].en;
-    }
+    // null с бэкенда → пустые строки, чтобы инпуты оставались управляемыми.
+    base.tags = base.tags || '';
+    base.ticket_url = base.ticket_url || '';
+    base.ticket_widget_url = base.ticket_widget_url || '';
     return base;
   });
+  // Новая запись без категории — показываем (и сохраняем) первую из списка.
+  const primaryTag = form.tag_ru || CATEGORIES[0]?.ru || '';
+
+  const extraTags = parseTagValues(form.tags);
+  const toggleExtraTag = (tag: TagValue) => {
+    const has = extraTags.some((x) => x.ru === tag.ru);
+    const next = has ? extraTags.filter((x) => x.ru !== tag.ru) : [...extraTags, tag];
+    setForm((p) => ({ ...p, tags: next.length ? JSON.stringify(next) : '' }));
+  };
   const [saving, setSaving] = useState(false);
 
   // ── Мультидаты (расписание сеансов) ──────────────────────────────
@@ -213,6 +254,28 @@ function EventForm({ item, onSave, onCancel }: { item: unknown; onSave: () => vo
     setSaving(true);
     try {
       const payload = { ...form };
+      if (!payload.tag_ru && CATEGORIES[0]) {
+        payload.tag_ru = CATEGORIES[0].ru;
+        payload.tag_en = CATEGORIES[0].en;
+      }
+      // EN-дату и дни недели берём из RU-даты — ручной ввод давал расхождения
+      // (на проде «13 ЯНВ 2027» / «13 JUN 2027»). Для мультидат это уже делает
+      // расписание, поэтому только для одиночной даты.
+      if (!multi) {
+        const d = parseEventDate(payload.date);
+        if (d) {
+          const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          const o = occFromISO(iso, payload.time);
+          if (o) {
+            payload.date_en = o.date_en;
+            payload.weekday_ru = o.weekday_ru;
+            payload.weekday_en = o.weekday_en;
+          }
+        }
+      }
+      // Основная категория не дублируется в доп. тегах.
+      const extra = parseTagValues(payload.tags).filter((x) => x.ru !== payload.tag_ru);
+      payload.tags = extra.length ? JSON.stringify(extra) : '';
       if (form.id) await adminApi.updateEvent(form.id, payload);
       else await adminApi.createEvent(payload);
       onSave();
@@ -248,8 +311,8 @@ function EventForm({ item, onSave, onCancel }: { item: unknown; onSave: () => vo
           <input value={form.date} onChange={set('date')} required={!multi} disabled={multi} placeholder="19 ИЮН 2026" />
         </div>
         <div className="grid gap-2">
-          <label>Date (EN, e.g. «19 JUN 2026»)</label>
-          <input value={form.date_en} onChange={set('date_en')} required={!multi} disabled={multi} placeholder="19 JUN 2026" />
+          <label>Date (EN) — заполняется из RU при сохранении</label>
+          <input value={form.date_en} onChange={set('date_en')} disabled={multi} placeholder="19 JUN 2026" />
         </div>
       </div>
 
@@ -387,22 +450,49 @@ function EventForm({ item, onSave, onCancel }: { item: unknown; onSave: () => vo
       </div>
 
       <div className="grid gap-2">
-        <label>Категория</label>
+        <label>Категория (основной тег)</label>
         <select
-          value={form.tag_ru || CATEGORIES[0].ru}
+          value={primaryTag}
           onChange={(e) => {
             const ru = e.target.value;
             const en = CATEGORIES.find((c) => c.ru === ru)?.en || ru;
             setForm((p) => ({ ...p, tag_ru: ru, tag_en: en }));
           }}
         >
-          {form.tag_ru && !CATEGORIES.some((c) => c.ru === form.tag_ru) ? (
-            <option value={form.tag_ru}>{form.tag_ru} (старая категория)</option>
+          {primaryTag && !CATEGORIES.some((c) => c.ru === primaryTag) ? (
+            <option value={primaryTag}>{primaryTag} (старая категория)</option>
           ) : null}
           {CATEGORIES.map((c) => (
             <option key={c.ru} value={c.ru}>{c.ru}</option>
           ))}
         </select>
+      </div>
+
+      <div className="grid gap-2">
+        <label>Дополнительные теги</label>
+        <div className="flex flex-wrap gap-2">
+          {CATEGORIES.filter((c) => c.ru !== primaryTag).map((c) => {
+            const on = extraTags.some((x) => x.ru === c.ru);
+            return (
+              <button
+                key={c.ru}
+                type="button"
+                onClick={() => toggleExtraTag(c)}
+                aria-pressed={on}
+                className={[
+                  'rounded-full border px-3 py-1.5 text-xs font-semibold transition',
+                  on ? 'border-accent bg-accent text-white' : 'border-line bg-white text-ink hover:border-ink',
+                ].join(' ')}
+              >
+                {on ? '✓ ' : '+ '}{c.ru}
+              </button>
+            );
+          })}
+        </div>
+        <span className="text-[11px] normal-case tracking-normal text-muted">
+          По тегам событие попадает в фильтры афиши: например, «Концерт» + «Детям» — покажется и в «Концертах», и в «Детям».
+          Список тегов редактируется в «Настройки → Теги».
+        </span>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -447,21 +537,49 @@ function EventForm({ item, onSave, onCancel }: { item: unknown; onSave: () => vo
         Если вертикальное не задано, на главной используется горизонтальное.
       </p>
 
-      {/* Билеты (внешний сервис) + возраст */}
-      <div className="grid gap-4 rounded-2xl border border-line bg-paper-soft p-4 md:grid-cols-[auto_1fr_140px] md:items-end">
-        <label className="inline-flex items-center gap-2 text-sm normal-case tracking-normal text-ink">
-          <input type="checkbox" checked={form.has_ticket} onChange={setCheck('has_ticket')} />
-          Есть билеты
-        </label>
-        <div className="grid gap-2">
-          <label>Ссылка на покупку (внешний сервис)</label>
-          <input
-            value={form.ticket_url}
-            onChange={set('ticket_url')}
-            placeholder="https://tickets.example.ru/event/123"
-          />
+      {/* Билеты: ссылка на внешнюю страницу ИЛИ виджет Тикетленда + возраст */}
+      <div className="grid gap-4 rounded-2xl border border-line bg-paper-soft p-4">
+        <div className="flex flex-wrap items-center gap-6">
+          <label className="inline-flex items-center gap-2 text-sm normal-case tracking-normal text-ink">
+            <input type="checkbox" checked={form.has_ticket} onChange={setCheck('has_ticket')} />
+            Есть билеты
+          </label>
+          <label className="inline-flex items-center gap-2 text-sm normal-case tracking-normal text-ink">
+            <input
+              type="checkbox"
+              checked={form.ticket_widget}
+              onChange={(e) => {
+                const on = e.target.checked;
+                // Виджет и ссылка взаимоисключающие — при включении ссылку очищаем.
+                setForm((p) => ({ ...p, ticket_widget: on, ...(on ? { ticket_url: '' } : { ticket_widget_url: '' }) }));
+              }}
+            />
+            Виджет для покупки билетов (Тикетленд)
+          </label>
         </div>
-        <div className="grid gap-2">
+        <div className="grid gap-4 md:grid-cols-2 md:items-end">
+          <div className="grid gap-2">
+            <label>Ссылка на покупку (внешний сервис)</label>
+            <input
+              value={form.ticket_url}
+              onChange={set('ticket_url')}
+              disabled={form.ticket_widget}
+              placeholder={form.ticket_widget ? 'Недоступно — включён виджет' : 'https://tickets.example.ru/event/123'}
+            />
+          </div>
+          {form.ticket_widget ? (
+            <div className="grid gap-2">
+              <label>Ссылка на виджет Тикетленда</label>
+              <input
+                value={form.ticket_widget_url}
+                onChange={set('ticket_widget_url')}
+                placeholder="https://www.ticketland.ru/..."
+                required
+              />
+            </div>
+          ) : null}
+        </div>
+        <div className="grid w-40 gap-2">
           <label>Возраст</label>
           <select value={form.age_rating} onChange={set('age_rating')}>
             {AGE_OPTIONS.map((a) => (
@@ -469,6 +587,11 @@ function EventForm({ item, onSave, onCancel }: { item: unknown; onSave: () => vo
             ))}
           </select>
         </div>
+        <span className="text-[11px] normal-case tracking-normal text-muted">
+          {form.ticket_widget
+            ? 'Кнопка «Купить билет» откроет виджет Тикетленда во всплывающем окне прямо на сайте. Ссылка на страницу покупки при этом отключена.'
+            : 'Кнопка «Купить билет» откроет ссылку в новой вкладке. Чтобы встроить покупку на сайт — включите «Виджет для покупки билетов».'}
+        </span>
       </div>
 
       <div className="flex flex-wrap gap-6">

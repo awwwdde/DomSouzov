@@ -30,6 +30,7 @@ const FALLBACK: SiteContent = {
   settings: {},
   events: [],
   news: [],
+  blog: [],
   halls: [],
   gallery: [],
   gallery_categories: [],
@@ -54,6 +55,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
           // сайте не показываются (скрываются на следующий день после события).
           events: filterUpcomingEvents(data.events ?? []),
           partners: data.partners ?? [],
+          blog: data.blog ?? [],
           gallery_categories: data.gallery_categories ?? [],
           about: data.about ?? { hover_tips: [], scattered_photos: [], timeline: [] },
         });

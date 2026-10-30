@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ActionButton from './ActionButton';
+import TicketButton from './TicketButton';
+import { useSite } from '../context/SiteContext';
+import { eventMatchesTag, parseTags, TAGS_SETTING_KEY } from '../lib/categories';
 import { eventCategoryIcon, eventCategoryColor } from '../lib/eventCategory';
 import { DURATION, EASE_DS, useReducedMotionActive } from '../lib/motion';
 import { addDays, dateKey, eventOccurrences, formatDayMonthFromEvent, startOfDay } from '../lib/eventDates';
@@ -25,18 +28,6 @@ const RU_WEEKDAYS = ['ВС', 'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'];
 const EN_WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const RU_WEEKDAYS_MON = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
 const EN_WEEKDAYS_MON = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-
-const FILTERS_RU = ['Все', 'Концерты', 'Балы', 'Форумы', 'Спектакли', 'Выставки', 'Показы', 'Презентации'];
-const FILTERS_EN = ['All', 'Concerts', 'Balls', 'Forums', 'Performances', 'Exhibitions', 'Screenings', 'Presentations'];
-const FILTER_TOKENS: Record<number, string[]> = {
-  1: ['Концерт', 'Concert', 'симфон', 'камерн', 'хор', 'музык', 'music', 'symphon', 'chamber', 'choir'],
-  2: ['Бал', 'Ball', 'танц', 'dance'],
-  3: ['Форум', 'Forum', 'Собрание', 'Meeting', 'конференц', 'съезд', 'заседан', 'assembly', 'conference'],
-  4: ['Спектакл', 'Performance', 'театр', 'theatre', 'theater', 'балет', 'ballet', 'опера', 'opera', 'литератур', 'премьер', 'фестивал', 'гала', 'спектакль'],
-  5: ['Выставк', 'Exhibition', 'выставк', 'экспозиц', 'exhibit'],
-  6: ['Показ', 'показ', 'Кинопоказ', 'кинопоказ', 'Screening', 'screening'],
-  7: ['Презентац', 'презентац', 'Presentation', 'presentation'],
-};
 
 const addMonths = (date: Date, months: number) => new Date(date.getFullYear(), date.getMonth() + months, 1);
 const weekStart = (date: Date) => addDays(startOfDay(date), -((date.getDay() + 6) % 7));
@@ -207,18 +198,25 @@ function FullCalendar({ events, lang }: { events: Event[]; lang: Lang }) {
   const [view, setView] = useState<'week' | 'month'>('week');
   const [selected, setSelected] = useState<Date | null>(null);
   const [filterIdx, setFilterIdx] = useState(0);
+  const { content } = useSite();
 
   const l = (obj: { ru: string; en: string }) => obj[lang] || obj.ru;
 
+  // Кнопки фильтра = теги из «Настройки → Теги» с заполненной подписью фильтра.
+  const filterTags = useMemo(() => {
+    const raw = content?.settings?.[TAGS_SETTING_KEY];
+    return parseTags(raw ? raw.ru : null).filter((t) => t.filter.ru);
+  }, [content]);
+
   const matchesFilter = (event: Event) => {
     if (filterIdx === 0) return true;
-    const tokens = FILTER_TOKENS[filterIdx] ?? [];
-    return tokens.some((t) => event.tag.ru.includes(t) || event.tag.en.includes(t));
+    const tag = filterTags[filterIdx - 1];
+    return tag ? eventMatchesTag(event, tag) : true;
   };
 
   const parsedEvents = useMemo(
     () => expandOccurrences(events.filter(matchesFilter), lang),
-    [events, lang, filterIdx]
+    [events, lang, filterIdx, filterTags]
   );
 
   const eventCountByDate = useMemo(() => {
@@ -298,7 +296,10 @@ function FullCalendar({ events, lang }: { events: Event[]; lang: Lang }) {
         ? `${RU_MONTHS_NOM[cursor.getMonth()]} ${cursor.getFullYear()}`
         : `${EN_MONTHS[cursor.getMonth()]} ${cursor.getFullYear()}`;
 
-  const filterLabels = lang === 'ru' ? FILTERS_RU : FILTERS_EN;
+  const filterLabels = [
+    lang === 'ru' ? 'Все' : 'All',
+    ...filterTags.map((t) => (lang === 'ru' ? t.filter.ru : t.filter.en || t.filter.ru)),
+  ];
   const weekdayLabels = lang === 'ru' ? RU_WEEKDAYS_MON : EN_WEEKDAYS_MON;
 
   const listHeader = selected
@@ -643,16 +644,11 @@ function FullCalendar({ events, lang }: { events: Event[]; lang: Lang }) {
                       {l(event.tag)}
                     </p>
                     <div className="mt-5 flex flex-col gap-3">
-                      {event.has_ticket && event.ticket_url ? (
-                        <a
-                          href={event.ticket_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex min-h-12 w-full items-center justify-center rounded-full bg-accent px-6 text-[12px] font-bold uppercase tracking-[0.14em] text-paper transition hover:bg-accent-deep"
-                        >
-                          {lang === 'ru' ? 'Купить билет' : 'Buy tickets'}
-                        </a>
-                      ) : null}
+                      <TicketButton
+                        event={event}
+                        lang={lang}
+                        className="flex min-h-12 w-full items-center justify-center rounded-full bg-accent px-6 text-[12px] font-bold uppercase tracking-[0.14em] text-paper transition hover:bg-accent-deep"
+                      />
                       <ActionButton
                         to={`/events/${event.id}`}
                         text={lang === 'ru' ? 'Подробнее' : 'Details'}

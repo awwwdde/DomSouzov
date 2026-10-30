@@ -22,6 +22,7 @@ const PRIMARY_NAV = [
   { to: '/about', ru: 'О Доме', en: 'About' },
   { to: '/gallery', ru: 'Галерея', en: 'Gallery' },
   { to: '/news', ru: 'Новости', en: 'News' },
+  { to: '/blog', ru: 'Блог', en: 'Blog' },
   { to: '/organizers', ru: 'Организаторам', en: 'Organizers' },
   { to: '/audience', ru: 'Зрителям', en: 'Visitors' },
   { to: '/contacts', ru: 'Контакты', en: 'Contacts' },

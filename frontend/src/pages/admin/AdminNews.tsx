@@ -3,7 +3,7 @@ import AdminCrudPage from '../../components/admin/AdminCrudPage';
 import ImageUpload from '../../components/admin/ImageUpload';
 import RichTextArea from '../../components/admin/RichTextArea';
 import { adminApi } from '../../api/client';
-import { EVENT_CATEGORIES as NEWS_CATEGORIES } from '../../lib/categories';
+import { useAdminTags } from '../../lib/categories';
 
 const EMPTY = {
   id: 0,
@@ -98,15 +98,10 @@ export default function AdminNews() {
 }
 
 function NewsForm({ item, onSave, onCancel }: { item: unknown; onSave: () => void; onCancel: () => void }) {
-  const [form, setForm] = useState(() => {
-    const base = { ...EMPTY, ...(item as typeof EMPTY || {}) };
-    // Новая запись без рубрики — ставим первую из списка (иначе сохранится пустая).
-    if (!base.tag_ru) {
-      base.tag_ru = NEWS_CATEGORIES[0].ru;
-      base.tag_en = NEWS_CATEGORIES[0].en;
-    }
-    return base;
-  });
+  const NEWS_CATEGORIES = useAdminTags().map((t) => t.name);
+  const [form, setForm] = useState(() => ({ ...EMPTY, ...(item as typeof EMPTY || {}) }));
+  // Новая запись без рубрики — показываем (и сохраняем) первую из списка.
+  const currentTag = form.tag_ru || NEWS_CATEGORIES[0]?.ru || '';
   const [publishAt, setPublishAt] = useState(toLocalInput((item as typeof EMPTY)?.created_at || ''));
   const [saving, setSaving] = useState(false);
   const [galBusy, setGalBusy] = useState(false);
@@ -152,6 +147,10 @@ function NewsForm({ item, onSave, onCancel }: { item: unknown; onSave: () => voi
     setSaving(true);
     try {
       const payload = { ...form, created_at: publishAt ? new Date(publishAt).toISOString() : null };
+      if (!payload.tag_ru && NEWS_CATEGORIES[0]) {
+        payload.tag_ru = NEWS_CATEGORIES[0].ru;
+        payload.tag_en = NEWS_CATEGORIES[0].en;
+      }
       if (form.id) await adminApi.updateNews(form.id, payload);
       else await adminApi.createNews(payload);
       onSave();
@@ -167,7 +166,7 @@ function NewsForm({ item, onSave, onCancel }: { item: unknown; onSave: () => voi
       <div className="grid max-w-sm gap-2">
         <label>Рубрика</label>
         <select
-          value={form.tag_ru || NEWS_CATEGORIES[0].ru}
+          value={currentTag}
           onChange={(e) => {
             const ru = e.target.value;
             const en = NEWS_CATEGORIES.find((c) => c.ru === ru)?.en || ru;
@@ -176,8 +175,8 @@ function NewsForm({ item, onSave, onCancel }: { item: unknown; onSave: () => voi
         >
           {/* Текущая рубрика отсутствует в списке (легаси) — показываем её, чтобы
               значение select совпадало с form и клик по новой рубрике срабатывал. */}
-          {form.tag_ru && !NEWS_CATEGORIES.some((c) => c.ru === form.tag_ru) ? (
-            <option value={form.tag_ru}>{form.tag_ru} (старая рубрика)</option>
+          {currentTag && !NEWS_CATEGORIES.some((c) => c.ru === currentTag) ? (
+            <option value={currentTag}>{currentTag} (старая рубрика)</option>
           ) : null}
           {NEWS_CATEGORIES.map((c) => (
             <option key={c.ru} value={c.ru}>{c.ru}</option>

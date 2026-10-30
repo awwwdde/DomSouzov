@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { SiteContent, Event, NewsArticle, Hall, GalleryImage, ReviewsResponse } from '../types';
+import { SiteContent, Event, NewsArticle, BlogPost, Hall, GalleryImage, ReviewsResponse } from '../types';
 
 const api = axios.create({ baseURL: '/api' });
 
@@ -19,8 +19,18 @@ api.interceptors.request.use((config) => {
 });
 
 // Public
-export const getContent = (): Promise<SiteContent> =>
-  api.get('/content').then((r) => r.data);
+/** fetch, а не axios: запрос должен совпасть с <link rel="preload" href="/api/content">
+ *  в index.html (без лишних заголовков), тогда браузер отдаёт уже скачанный ответ,
+ *  который начал грузиться параллельно с JS-бандлом. */
+export const getContent = async (): Promise<SiteContent> => {
+  const r = await fetch('/api/content', { credentials: 'same-origin' });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+};
+
+/** Юридический текст (политика, согласие) — не входит в /api/content. */
+export const getLegal = (key: 'privacy_body' | 'consent_body'): Promise<{ ru: string; en: string }> =>
+  api.get(`/legal/${key}`).then((r) => r.data);
 
 export const getEvents = (): Promise<Event[]> =>
   api.get('/events').then((r) => r.data);
@@ -33,6 +43,9 @@ export const getNews = (): Promise<NewsArticle[]> =>
 
 export const getNewsItem = (id: number): Promise<NewsArticle> =>
   api.get(`/news/${id}`).then((r) => r.data);
+
+export const getBlogPost = (id: number): Promise<BlogPost> =>
+  api.get(`/blog/${id}`).then((r) => r.data);
 
 export const getHalls = (): Promise<Hall[]> =>
   api.get('/halls').then((r) => r.data);
@@ -101,6 +114,12 @@ export const adminApi = {
   createNews: (data: unknown) => api.post('/admin/news', data).then((r) => r.data),
   updateNews: (id: number, data: unknown) => api.put(`/admin/news/${id}`, data).then((r) => r.data),
   deleteNews: (id: number) => api.delete(`/admin/news/${id}`).then((r) => r.data),
+
+  // Blog
+  getBlog: () => api.get('/admin/blog').then((r) => r.data),
+  createBlog: (data: unknown) => api.post('/admin/blog', data).then((r) => r.data),
+  updateBlog: (id: number, data: unknown) => api.put(`/admin/blog/${id}`, data).then((r) => r.data),
+  deleteBlog: (id: number) => api.delete(`/admin/blog/${id}`).then((r) => r.data),
 
   // Halls
   getHalls: () => api.get('/admin/halls').then((r) => r.data),

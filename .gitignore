@@ -1,14 +1,43 @@
+# Зависимости и сборка
 node_modules/
 dist/
+*.tsbuildinfo
+
+# Python
 __pycache__/
 *.pyc
-.env
-*.db
-uploads/
-*.zip
 venv/
 .venv/
-.cursor/
+.pytest_cache/
+
+# Секреты и локальные настройки (примеры *.example версионируем)
+.env
+.env.*
+!.env*.example
+*.local
+*.pem
+*.key
+
+# Данные: БД, загрузки, архивы — живут на сервере, не в репозитории
+*.db
+*.sqlite
+*.sqlite3
+uploads/
+*.zip
+
+# Логи и отчёты
+*.log
+npm-debug.log*
+coverage/
+test-results/
+playwright-report/
+
+# Системные файлы и редакторы
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
 
 # AI-инструменты и агентские скиллы (локальные, не версионируем)
 .claude/

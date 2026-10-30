@@ -16,7 +16,7 @@ from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
 from config import settings
-from models import Event, NewsArticle, GalleryCategory, Hall
+from models import Event, NewsArticle, BlogPost, GalleryCategory, Hall
 
 
 SITE_NAME_RU = "Дом Союзов"
@@ -138,6 +138,7 @@ STATIC_ROUTES = {
     "audience": ("Зрителям — Дом Союзов", "Правила посещения Дома Союзов: билеты, гардероб, дресс-код, доступная среда."),
     "contacts": ("Контакты — Дом Союзов", "Адрес, телефон и схема проезда к Дому Союзов: Большая Дмитровка 1, Москва."),
     "news": ("Новости — Дом Союзов", "Новости, анонсы и пресс-релизы Дома Союзов."),
+    "blog": ("Блог — Дом Союзов", "Блог Дома Союзов: истории, закулисье, фото и видео."),
     "privacy-policy": ("Политика конфиденциальности — Дом Союзов", "Политика обработки персональных данных Дома Союзов."),
     "personal-data-consent": ("Согласие на обработку ПД — Дом Союзов", "Согласие на обработку персональных данных."),
 }
@@ -153,6 +154,7 @@ STATIC_KEYWORDS = {
     "audience": ["билеты", "правила посещения", "доступная среда", "как добраться"],
     "contacts": ["адрес", "телефон", "схема проезда", "как добраться"],
     "news": ["новости", "анонсы", "пресс-релизы", "афиша Москва"],
+    "blog": ["блог", "истории", "фото", "видео", "закулисье"],
 }
 
 
@@ -379,6 +381,40 @@ def build_head(path: str, db: Session) -> str:
                 article_tags=[n.tag_ru],
             )
 
+    # /blog/{id}
+    if len(parts) == 2 and parts[0] == "blog" and parts[1].isdigit():
+        b = db.query(BlogPost).filter(BlogPost.id == int(parts[1]), BlogPost.is_active == True).first()
+        if b:
+            desc_txt = _clean(b.excerpt_ru) or _clean(b.content_ru) or f"{b.title_ru}. Блог Дома Союзов."
+            keywords = _dedup(BRAND_KEYWORDS + [b.tag_ru or "", b.title_ru, "блог Дома Союзов"])
+            jsonld_obj = {
+                "@context": "https://schema.org",
+                "@type": "BlogPosting",
+                "headline": b.title_ru,
+                "description": desc_txt,
+                "image": _abs(b.image) if b.image else _abs("og-default.jpg"),
+                "inLanguage": "ru-RU",
+                "author": {"@type": "Organization", "name": SITE_NAME_RU, "url": _abs("")},
+                "mainEntityOfPage": _abs(f"blog/{b.id}"),
+            }
+            if b.created_at:
+                jsonld_obj["datePublished"] = b.created_at.isoformat()
+            crumbs = _breadcrumb([
+                ("Главная", _abs("")),
+                ("Блог", _abs("blog")),
+                (b.title_ru, _abs(f"blog/{b.id}")),
+            ])
+            return _meta_block(
+                title=f"{b.title_ru} · Блог · Дом Союзов",
+                description=desc_txt,
+                canonical=_abs(f"blog/{b.id}"),
+                image=b.image,
+                og_type="article",
+                jsonld=json.dumps([jsonld_obj, crumbs], ensure_ascii=False),
+                keywords=keywords,
+                article_tags=[b.tag_ru] if b.tag_ru else None,
+            )
+
     # /gallery/{slug}
     if len(parts) == 2 and parts[0] == "gallery":
         cat = db.query(GalleryCategory).filter(GalleryCategory.slug == parts[1]).first()
@@ -451,6 +487,10 @@ def build_sitemap(db: Session) -> str:
     for n in db.query(NewsArticle).filter(NewsArticle.is_active == True).order_by(desc(NewsArticle.created_at)).all():
         lastmod = n.created_at.date().isoformat() if n.created_at else None
         urls.append((_abs(f"news/{n.id}"), lastmod))
+
+    for b in db.query(BlogPost).filter(BlogPost.is_active == True).order_by(desc(BlogPost.created_at)).all():
+        lastmod = b.created_at.date().isoformat() if b.created_at else None
+        urls.append((_abs(f"blog/{b.id}"), lastmod))
 
     for c in db.query(GalleryCategory).order_by(GalleryCategory.sort_order).all():
         urls.append((_abs(f"gallery/{c.slug}"), None))

@@ -1,15 +1,17 @@
 import { useParams, Link } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import type { Event } from '../types';
 import { getEvent } from '../api/client';
 import { PageKicker } from '../components/PageKicker';
 import Seo, { SITE_NAME, SITE_URL } from '../components/Seo';
 import ActionButton from '../components/ActionButton';
-import { formatDayMonthFromEvent } from '../lib/eventDates';
+import { eventOccurrences, formatDayMonthFromEvent } from '../lib/eventDates';
+import { eventTagList } from '../lib/categories';
+import TicketButton, { hasTicket } from '../components/TicketButton';
 import { parseContentBlocks, firstTextBlock } from '../lib/richText';
 import { imgAttrs } from '../lib/img';
-import RelatedMedia from '../components/RelatedMedia';
 
 function mediaUrl(path: string) {
   if (!path) return '';
@@ -24,12 +26,16 @@ export default function EventDetail() {
 
   useEffect(() => {
     if (!id) return;
+    let alive = true;
+    // Из общего кэша показываем сразу (он без описания), полное — догружаем.
     const fromCache = content?.events.find((e) => e.id === Number(id));
-    if (fromCache) {
-      setEvent(fromCache);
-      return;
+    if (fromCache) setEvent(fromCache);
+    if (!fromCache || fromCache.full === false) {
+      getEvent(Number(id)).then((e) => alive && setEvent(e)).catch(() => {});
     }
-    getEvent(Number(id)).then(setEvent).catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, [id, content]);
 
   const l = (obj: { ru: string; en: string }) => obj[lang] || obj.ru;
@@ -45,13 +51,16 @@ export default function EventDetail() {
   const dayHeader = formatDayMonthFromEvent(event, lang);
   const descBlocks = parseContentBlocks(l(event.description));
 
-  // Похожие события: сначала тот же жанр, затем добираем любыми — всегда ровно 3
-  // карточки (если событий вообще хватает), чтобы ряд не оставался неполным.
+  // Похожие события — лента ВСЕХ будущих мероприятий (content.events уже без
+  // прошедших): сначала с общим тегом, затем остальные, внутри — по дате.
   const related = (() => {
-    const others = (content?.events ?? []).filter((e) => e.id !== event.id);
-    const sameTag = others.filter((e) => e.tag.ru === event.tag.ru);
-    const rest = others.filter((e) => e.tag.ru !== event.tag.ru);
-    return [...sameTag, ...rest].slice(0, 3);
+    const myTags = new Set(eventTagList(event).map((x) => x.ru));
+    const firstDate = (e: Event) => eventOccurrences(e, 'ru')[0]?.date.getTime() ?? Infinity;
+    const others = (content?.events ?? [])
+      .filter((e) => e.id !== event.id)
+      .sort((a, b) => firstDate(a) - firstDate(b));
+    const isSimilar = (e: Event) => eventTagList(e).some((x) => myTags.has(x.ru));
+    return [...others.filter(isSimilar), ...others.filter((e) => !isSimilar(e))];
   })();
 
   const seoDesc =
@@ -99,8 +108,14 @@ export default function EventDetail() {
             },
             organizer: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
             performer: { '@type': 'Organization', name: SITE_NAME },
-            ...(event.has_ticket && event.ticket_url
-              ? { offers: { '@type': 'Offer', url: event.ticket_url, availability: 'https://schema.org/InStock' } }
+            ...(hasTicket(event)
+              ? {
+                  offers: {
+                    '@type': 'Offer',
+                    url: event.ticket_widget ? `${SITE_URL}/events/${event.id}` : event.ticket_url,
+                    availability: 'https://schema.org/InStock',
+                  },
+                }
               : {}),
             url: `${SITE_URL}/events/${event.id}`,
           },
@@ -251,7 +266,7 @@ export default function EventDetail() {
               <dt className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted">
                 {lang === 'ru' ? 'Категория' : 'Category'}
               </dt>
-              <dd className="mt-1 text-ink-soft">{l(event.tag)}</dd>
+              <dd className="mt-1 text-ink-soft">{eventTagList(event).map((x) => l(x)).join(' · ')}</dd>
             </div>
             {event.age_rating ? (
               <div>
@@ -262,16 +277,13 @@ export default function EventDetail() {
               </div>
             ) : null}
           </dl>
-          {event.has_ticket && event.ticket_url ? (
-            <a
-              href={event.ticket_url}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-6 py-3 text-[11px] font-bold uppercase tracking-[0.16em] text-paper transition hover:bg-accent-deep"
-            >
-              {lang === 'ru' ? 'Купить билет' : 'Buy tickets'} →
-            </a>
-          ) : null}
+          <TicketButton
+            event={event}
+            lang={lang}
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-6 py-3 text-[11px] font-bold uppercase tracking-[0.16em] text-paper transition hover:bg-accent-deep"
+          >
+            {lang === 'ru' ? 'Купить билет' : 'Buy tickets'} →
+          </TicketButton>
           <ActionButton to="/events" text={lang === 'ru' ? 'Вся афиша' : 'Full programme'} className="w-full" />
         </aside>
       </section>
@@ -312,47 +324,123 @@ export default function EventDetail() {
         </section>
       ) : null}
 
-      {/* Похожие события */}
-      {related.length > 0 ? (
-        <section className="border-t border-line bg-paper py-16">
-          <div className="mx-auto w-full max-w-[1600px] px-5 md:px-12">
-            <h2 className="mb-10 font-heading text-[clamp(28px,4vw,56px)] font-bold uppercase leading-[0.95] tracking-[0.02em] text-ink">
-              {lang === 'ru' ? 'Похожие события' : 'Related events'}
-            </h2>
-            <div className="grid gap-10 md:grid-cols-3 md:gap-8">
-              {related.map((ev) => (
-                <Link key={ev.id} to={`/events/${ev.id}`} className="group flex flex-col">
-                  <RelatedMedia src={ev.image ? mediaUrl(ev.image) : null} alt={l(ev.title)} />
-                  <div className="mt-4 flex items-baseline justify-between gap-3 border-b border-ink pb-2 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-ink-soft">
-                    <span>{l(ev.tag)}</span>
-                    <span className="tabular-nums">{formatDayMonthFromEvent(ev, lang)}</span>
-                  </div>
-                  <h3 className="mt-3 font-heading text-lg font-bold uppercase leading-[1.1] tracking-[0.02em] text-ink transition group-hover:text-accent">
-                    {l(ev.title)}
-                  </h3>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      ) : null}
+      {/* Похожие события — горизонтальная лента будущих мероприятий */}
+      {related.length > 0 ? <RelatedStrip events={related} lang={lang} /> : null}
 
       {/* Липкая панель покупки (мобайл) */}
-      {event.has_ticket && event.ticket_url ? (
+      {hasTicket(event) ? (
         <div className="sticky bottom-0 z-40 flex items-center justify-between gap-3 border-t border-line bg-paper-soft/95 px-5 py-3 backdrop-blur-sm md:hidden">
           <div className="min-w-0 truncate text-[11px] font-bold uppercase tracking-[0.12em] text-ink">
             {l(event.title)}
           </div>
-          <a
-            href={event.ticket_url}
-            target="_blank"
-            rel="noopener noreferrer"
+          <TicketButton
+            event={event}
+            lang={lang}
             className="shrink-0 rounded-full bg-accent px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-paper transition hover:bg-accent-deep"
-          >
-            {lang === 'ru' ? 'Купить билет' : 'Buy tickets'}
-          </a>
+          />
         </div>
       ) : null}
     </>
+  );
+}
+
+/** Лента «Похожие события»: листается вправо-влево (свайп, тачпад, стрелки). */
+function RelatedStrip({ events, lang }: { events: Event[]; lang: 'ru' | 'en' }) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: false });
+  const l = (obj: { ru: string; en: string }) => obj[lang] || obj.ru;
+
+  const updateEdges = () => {
+    const el = trackRef.current;
+    if (!el) return;
+    setEdges({ start: el.scrollLeft <= 4, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4 });
+  };
+
+  useEffect(() => {
+    updateEdges();
+    window.addEventListener('resize', updateEdges);
+    return () => window.removeEventListener('resize', updateEdges);
+  }, [events]);
+
+  // Листаем почти на ширину видимой части — scroll-snap доводит до края карточки.
+  const scrollBy = (dir: -1 | 1) => {
+    const el = trackRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * el.clientWidth * 0.9, behavior: 'smooth' });
+  };
+
+  const arrow =
+    'inline-flex h-11 w-11 items-center justify-center border border-line bg-white text-ink transition hover:border-ink disabled:cursor-default disabled:opacity-30 disabled:hover:border-line';
+
+  return (
+    <section className="border-t border-line bg-paper py-16">
+      <div className="mx-auto w-full max-w-[1600px] px-5 md:px-12">
+        <div className="mb-10 flex items-end justify-between gap-4">
+          <h2 className="font-heading text-[clamp(28px,4vw,56px)] font-bold uppercase leading-[0.95] tracking-[0.02em] text-ink">
+            {lang === 'ru' ? 'Похожие события' : 'Related events'}
+          </h2>
+          {!(edges.start && edges.end) ? (
+            <div className="flex shrink-0 gap-2">
+              <button
+                type="button"
+                className={arrow}
+                onClick={() => scrollBy(-1)}
+                disabled={edges.start}
+                aria-label={lang === 'ru' ? 'Назад' : 'Previous'}
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                type="button"
+                className={arrow}
+                onClick={() => scrollBy(1)}
+                disabled={edges.end}
+                aria-label={lang === 'ru' ? 'Вперёд' : 'Next'}
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          ) : null}
+        </div>
+        <div
+          ref={trackRef}
+          onScroll={updateEdges}
+          className="flex snap-x snap-mandatory gap-6 overflow-x-auto [scrollbar-width:none] md:gap-8 [&::-webkit-scrollbar]:hidden"
+        >
+          {events.map((ev) => (
+            <Link
+              key={ev.id}
+              to={`/events/${ev.id}`}
+              draggable={false}
+              className="group flex w-[78%] shrink-0 snap-start flex-col sm:w-[46%] lg:w-[calc((100%-4rem)/3)]"
+            >
+              <div className="aspect-[3/2] w-full overflow-hidden bg-paper-soft">
+                {ev.image ? (
+                  <img
+                    {...imgAttrs(mediaUrl(ev.image), '(min-width:1024px) 31vw, (min-width:640px) 46vw, 78vw', 640)}
+                    alt={l(ev.title)}
+                    loading="lazy"
+                    decoding="async"
+                    draggable={false}
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center p-4 text-center font-heading text-sm font-bold uppercase tracking-wider text-muted">
+                    {l(ev.title)}
+                  </div>
+                )}
+              </div>
+              <div className="mt-4 flex items-baseline justify-between gap-3 border-b border-ink pb-2 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-ink-soft">
+                <span>{l(ev.tag)}</span>
+                <span className="tabular-nums">{formatDayMonthFromEvent(ev, lang)}</span>
+              </div>
+              <h3 className="mt-3 line-clamp-3 font-heading text-lg font-bold uppercase leading-[1.1] tracking-[0.02em] text-ink transition group-hover:text-accent">
+                {l(ev.title)}
+              </h3>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }

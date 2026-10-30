@@ -22,6 +22,9 @@ interface AdminCrudPageProps<T extends { id: number }> {
   searchKeys?: string[];
   /** Дата записи — для фильтра по периоду, сортировки и деления на прошедшие/будущие. */
   getDate?: (row: T) => Date | null;
+  /** Дата для сортировки, если отличается от getDate (у мультидатных событий
+   *  сортируем по первому сеансу, а «прошедшим» считаем по последнему). */
+  getSortDate?: (row: T) => Date | null;
   /** Делить список на «Предстоящие» и «Прошедшие». */
   splitPast?: boolean;
   /** Сортировка по умолчанию. */
@@ -50,6 +53,7 @@ export default function AdminCrudPage<T extends { id: number }>({
   emptyText = 'Нет записей',
   searchKeys,
   getDate,
+  getSortDate,
   splitPast = false,
   defaultSort = 'default',
 }: AdminCrudPageProps<T>) {
@@ -139,10 +143,11 @@ export default function AdminCrudPage<T extends { id: number }>({
     const titleKey = searchKeys?.[0];
     const cmpTitle = (a: T, b: T) =>
       titleKey ? textOf(a, titleKey).localeCompare(textOf(b, titleKey), 'ru') : 0;
+    const sortDate = getSortDate ?? getDate;
     const cmpDate = (a: T, b: T) => {
-      if (!getDate) return 0;
-      const da = getDate(a);
-      const db = getDate(b);
+      if (!sortDate) return 0;
+      const da = sortDate(a);
+      const db = sortDate(b);
       // Записи без даты — всегда в конце.
       if (!da && !db) return 0;
       if (!da) return 1;
@@ -156,7 +161,7 @@ export default function AdminCrudPage<T extends { id: number }>({
     else if (sort === 'date-desc') list.sort((a, b) => cmpDate(b, a));
 
     return list;
-  }, [items, query, dateFrom, dateTo, sort, searchKeys, getDate]);
+  }, [items, query, dateFrom, dateTo, sort, searchKeys, getDate, getSortDate]);
 
   // Деление на предстоящие / прошедшие.
   const groups = useMemo(() => {

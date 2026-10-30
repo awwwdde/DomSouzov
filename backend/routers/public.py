@@ -11,6 +11,7 @@ from models import (
     SiteSettings,
     Event,
     NewsArticle,
+    BlogPost,
     Hall,
     GalleryImage,
     Partner,
@@ -174,9 +175,28 @@ def settings_to_dict(db: Session) -> Dict[str, Dict[str, str]]:
     return {r.key: {"ru": r.value_ru or "", "en": r.value_en or ""} for r in rows}
 
 
+# Длинные юридические тексты нужны только на своих страницах — в общий
+# /api/content не кладём, отдаём отдельно (GET /api/legal/{key}).
+LEGAL_KEYS = {"privacy_body", "consent_body"}
+
+_EMPTY_BI = {"ru": "", "en": ""}
+
+
+@router.get("/legal/{key}")
+def get_legal(key: str, db: Session = Depends(get_db)):
+    if key not in LEGAL_KEYS:
+        raise HTTPException(404, "Not found")
+    row = db.query(SiteSettings).filter_by(key=key).first()
+    return {"ru": (row.value_ru or "") if row else "", "en": (row.value_en or "") if row else ""}
+
+
 @router.get("/content")
 def get_all_content(db: Session = Depends(get_db)) -> Dict[str, Any]:
-    settings = settings_to_dict(db)
+    """Общие данные сайта — грузятся на КАЖДОЙ странице до показа контента,
+    поэтому облегчены: без полных текстов новостей/блога, описаний мероприятий
+    и юридических документов (~в 2 раза меньше). Полные версии страницы
+    подгружают сами: /api/events/{id}, /api/news/{id}, /api/blog/{id}, /api/legal/{key}."""
+    settings = {k: v for k, v in settings_to_dict(db).items() if k not in LEGAL_KEYS}
     events = (
         db.query(Event)
         .filter(Event.is_active == True)
@@ -189,6 +209,7 @@ def get_all_content(db: Session = Depends(get_db)) -> Dict[str, Any]:
         .order_by(desc(NewsArticle.is_pinned), desc(NewsArticle.pin_order), desc(NewsArticle.created_at))
         .all()
     )
+    blog = _active_blog(db)
     halls = db.query(Hall).order_by(Hall.sort_order).all()
     gallery = db.query(GalleryImage).filter(GalleryImage.is_active == True).order_by(GalleryImage.sort_order).all()
     partners = db.query(Partner).filter(Partner.is_active == True).order_by(Partner.sort_order).all()
@@ -214,8 +235,9 @@ def get_all_content(db: Session = Depends(get_db)) -> Dict[str, Any]:
 
     return {
         "settings": settings,
-        "events": [_event_out(db, e) for e in events],
-        "news": [_news_out(n) for n in news],
+        "events": [{**_event_out(db, e), "description": _EMPTY_BI, "full": False} for e in events],
+        "news": [{**_news_out(n), "content": _EMPTY_BI, "full": False} for n in news],
+        "blog": [{**_blog_out(b), "content": _EMPTY_BI, "full": False} for b in blog],
         "halls": [_hall_out(h) for h in halls],
         "gallery": [_gallery_out(g) for g in gallery],
         "gallery_categories": [_gallery_cat_out(c) for c in gallery_cats],
@@ -266,6 +288,28 @@ def get_news_item(news_id: int, db: Session = Depends(get_db)):
     if not n:
         raise HTTPException(404, "Article not found")
     return _news_out(n)
+
+
+def _active_blog(db: Session) -> list:
+    return (
+        db.query(BlogPost)
+        .filter(BlogPost.is_active == True)
+        .order_by(BlogPost.sort_order, desc(BlogPost.created_at))
+        .all()
+    )
+
+
+@router.get("/blog")
+def get_blog(db: Session = Depends(get_db)):
+    return [_blog_out(b) for b in _active_blog(db)]
+
+
+@router.get("/blog/{post_id}")
+def get_blog_post(post_id: int, db: Session = Depends(get_db)):
+    b = db.query(BlogPost).filter(BlogPost.id == post_id, BlogPost.is_active == True).first()
+    if not b:
+        raise HTTPException(404, "Post not found")
+    return _blog_out(b)
 
 
 @router.get("/halls")
@@ -418,6 +462,25 @@ def _event_dates(e: Event) -> list:
     return out
 
 
+def _event_tags(e: Event) -> list:
+    """Доп. теги события: JSON [{ru, en}] → список; мусор пропускаем."""
+    import json
+    raw = getattr(e, "tags", None)
+    if not raw:
+        return []
+    try:
+        parsed = json.loads(raw)
+    except Exception:
+        return []
+    if not isinstance(parsed, list):
+        return []
+    out = []
+    for x in parsed:
+        if isinstance(x, dict) and x.get("ru"):
+            out.append({"ru": str(x["ru"]), "en": str(x.get("en") or x["ru"])})
+    return out
+
+
 def _event_out(db: Session, e: Event) -> dict:
     imgs = (
         db.query(EventGalleryImage)
@@ -444,6 +507,7 @@ def _event_out(db: Session, e: Event) -> dict:
         "dates": _event_dates(e),
         "hall": {"ru": e.hall_ru, "en": e.hall_en},
         "tag": {"ru": e.tag_ru, "en": e.tag_en},
+        "tags": _event_tags(e),
         "price": {"ru": e.price_ru, "en": e.price_en},
         "description": {"ru": e.description_ru or "", "en": e.description_en or ""},
         "image": e.image,
@@ -452,6 +516,8 @@ def _event_out(db: Session, e: Event) -> dict:
         "is_lead": bool(getattr(e, "is_lead", False)),
         "has_ticket": bool(getattr(e, "has_ticket", False)),
         "ticket_url": getattr(e, "ticket_url", None),
+        "ticket_widget": bool(getattr(e, "ticket_widget", False)),
+        "ticket_widget_url": getattr(e, "ticket_widget_url", None),
         "age_rating": getattr(e, "age_rating", None),
         "is_pinned": bool(getattr(e, "is_pinned", False)),
         "pin_order": int(getattr(e, "pin_order", 0) or 0),
@@ -492,6 +558,39 @@ def _news_out(n: NewsArticle) -> dict:
         "is_pinned": bool(getattr(n, "is_pinned", False)),
         "pin_order": int(getattr(n, "pin_order", 0) or 0),
         "created_at": created,
+    }
+
+
+def _blog_media(b: BlogPost) -> list:
+    """Медиа записи блога: [{type: image|video|embed, url}]."""
+    import json
+    raw = getattr(b, "media", None)
+    if not raw:
+        return []
+    try:
+        parsed = json.loads(raw)
+    except Exception:
+        return []
+    if not isinstance(parsed, list):
+        return []
+    out = []
+    for m in parsed:
+        if isinstance(m, dict) and m.get("url"):
+            kind = m.get("type")
+            out.append({"type": kind if kind in ("image", "video", "embed") else "image", "url": m["url"]})
+    return out
+
+
+def _blog_out(b: BlogPost) -> dict:
+    return {
+        "id": b.id,
+        "tag": {"ru": b.tag_ru or "", "en": b.tag_en or b.tag_ru or ""},
+        "title": {"ru": b.title_ru, "en": b.title_en},
+        "excerpt": {"ru": b.excerpt_ru or "", "en": b.excerpt_en or ""},
+        "content": {"ru": b.content_ru or "", "en": b.content_en or ""},
+        "image": b.image,
+        "media": _blog_media(b),
+        "created_at": b.created_at.isoformat() if b.created_at else None,
     }
 
 

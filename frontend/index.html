@@ -28,6 +28,9 @@
     <link rel="stylesheet" href="/fonts/fonts.css">
     <link rel="preload" as="font" type="font/woff2" href="/fonts/manrope-400-cyrillic.woff2" crossorigin>
     <link rel="preload" as="font" type="font/woff2" href="/fonts/roboto-condensed-700-cyrillic.woff2" crossorigin>
+    <!-- Данные сайта начинают грузиться сразу, параллельно с JS, а не после него.
+         Ответ подхватывает getContent() (src/api/client.ts) — запросы должны совпадать. -->
+    <link rel="preload" as="fetch" href="/api/content" crossorigin="anonymous">
   </head>
   <body>
     <div id="root"></div>

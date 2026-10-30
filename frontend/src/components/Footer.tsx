@@ -28,6 +28,7 @@ type RawTile = { label?: unknown; link?: unknown };
 const DEFAULT_NAV: Array<{ column: { ru: string; en: string }; label: { ru: string; en: string }; link: string }> = [
   { column: { ru: 'Афиша', en: 'Programme' }, label: { ru: 'Афиша', en: 'Programme' }, link: '/events' },
   { column: { ru: 'Афиша', en: 'Programme' }, label: { ru: 'Новости', en: 'News' }, link: '/news' },
+  { column: { ru: 'Афиша', en: 'Programme' }, label: { ru: 'Блог', en: 'Blog' }, link: '/blog' },
   { column: { ru: 'Афиша', en: 'Programme' }, label: { ru: 'Галерея', en: 'Gallery' }, link: '/gallery' },
   { column: { ru: 'Дом', en: 'House' }, label: { ru: 'Залы', en: 'Halls' }, link: '/halls' },
   { column: { ru: 'Дом', en: 'House' }, label: { ru: 'О Доме', en: 'About' }, link: '/about' },
@@ -265,10 +266,10 @@ export default function Footer() {
             <div className="flex shrink-0 flex-col items-center gap-2.5">
               {udpUrl ? (
                 <a href={udpUrl} target="_blank" rel="noopener noreferrer" className="transition hover:opacity-80">
-                  <img src={udpLogo} alt={udpAlt || 'Управление делами Президента Российской Федерации'} className="h-20 w-auto md:h-24" />
+                  <img src={udpLogo} alt={udpAlt || 'Управление делами Президента Российской Федерации'} loading="lazy" decoding="async" className="h-20 w-auto md:h-24" />
                 </a>
               ) : (
-                <img src={udpLogo} alt={udpAlt || 'Управление делами Президента Российской Федерации'} className="h-20 w-auto md:h-24" />
+                <img src={udpLogo} alt={udpAlt || 'Управление делами Президента Российской Федерации'} loading="lazy" decoding="async" className="h-20 w-auto md:h-24" />
               )}
               {udpAlt ? (
                 /* Подпись под логотипом: строки балансируем (text-wrap: balance),

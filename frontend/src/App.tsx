@@ -27,6 +27,8 @@ const Audience = lazy(() => import('./pages/Audience'));
 const Contacts = lazy(() => import('./pages/Contacts'));
 const News = lazy(() => import('./pages/News'));
 const NewsDetail = lazy(() => import('./pages/NewsDetail'));
+const Blog = lazy(() => import('./pages/Blog'));
+const BlogDetail = lazy(() => import('./pages/BlogDetail'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const PersonalDataConsent = lazy(() => import('./pages/PersonalDataConsent'));
 const NotFound = lazy(() => import('./pages/NotFound'));
@@ -37,6 +39,7 @@ const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminEvents = lazy(() => import('./pages/admin/AdminEvents'));
 const AdminNews = lazy(() => import('./pages/admin/AdminNews'));
+const AdminBlog = lazy(() => import('./pages/admin/AdminBlog'));
 const AdminHalls = lazy(() => import('./pages/admin/AdminHalls'));
 const AdminReviews = lazy(() => import('./pages/admin/AdminReviews'));
 const AdminAbout = lazy(() => import('./pages/admin/AdminAbout'));
@@ -74,6 +77,8 @@ function PublicLayout() {
               <Route path="contacts" element={<Contacts />} />
               <Route path="news" element={<News />} />
               <Route path="news/:id" element={<NewsDetail />} />
+              <Route path="blog" element={<Blog />} />
+              <Route path="blog/:id" element={<BlogDetail />} />
               <Route path="privacy-policy" element={<PrivacyPolicy />} />
               <Route path="personal-data-consent" element={<PersonalDataConsent />} />
               <Route path="*" element={<NotFound />} />
@@ -100,6 +105,7 @@ function AppShell() {
           <Route index element={<AdminDashboard />} />
           <Route path="events" element={<AdminEvents />} />
           <Route path="news" element={<AdminNews />} />
+          <Route path="blog" element={<AdminBlog />} />
           <Route path="halls" element={<AdminHalls />} />
           <Route path="reviews" element={<AdminReviews />} />
           <Route path="about" element={<AdminAbout />} />

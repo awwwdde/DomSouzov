@@ -22,7 +22,7 @@ function mediaUrl(path: string) {
 
 export default function NewsDetail() {
   const { id } = useParams<{ id: string }>();
-  const { lang, content } = useSite();
+  const { lang, content, t } = useSite();
   const [article, setArticle] = useState<NewsArticle | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
@@ -30,12 +30,16 @@ export default function NewsDetail() {
 
   useEffect(() => {
     if (!id) return;
+    let alive = true;
+    // Из общего кэша показываем сразу (он без полного текста), полное — догружаем.
     const fromCache = content?.news.find((n) => n.id === Number(id));
-    if (fromCache) {
-      setArticle(fromCache);
-      return;
+    if (fromCache) setArticle(fromCache);
+    if (!fromCache || fromCache.full === false) {
+      getNewsItem(Number(id)).then((n) => alive && setArticle(n)).catch(() => {});
     }
-    getNewsItem(Number(id)).then(setArticle).catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, [id, content]);
 
   const l = (obj: { ru: string; en: string }) => obj[lang] || obj.ru;
@@ -68,6 +72,11 @@ export default function NewsDetail() {
     const rest = others.filter((n) => n.tag.ru !== article.tag.ru);
     return [...sameTag, ...rest].slice(0, 3);
   })();
+
+  // Подпись под фотографиями новости — в самом низу, после последнего фото/видео.
+  const photoCredit = t('news_photo_credit') || (lang === 'ru'
+    ? 'Фотографии и Видеоматериалы Дома Союзов'
+    : 'Photos and videos: House of Unions');
 
   const seoDesc = excerpt || firstTextBlock(contentBlocks).slice(0, 200) || l(article.title);
   const seoImage = article.image ? mediaUrl(article.image) : undefined;
@@ -217,6 +226,9 @@ export default function NewsDetail() {
                 className="w-full object-cover"
               />
             </div>
+          ) : null}
+          {gallery.length > 0 || article.image ? (
+            <p className="-mt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{photoCredit}</p>
           ) : null}
         </div>
 

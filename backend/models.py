@@ -119,6 +119,13 @@ class Event(Base):
     is_pinned = Column(Boolean, default=False)
     pin_order = Column(Integer, default=0)
     age_rating = Column(String, nullable=True)  # "0+", "6+", "12+", "16+", "18+"
+    # Виджет Тикетленда вместо ссылки на внешнюю страницу покупки:
+    # при включённом флаге ticket_url не используется (взаимоисключающие).
+    ticket_widget = Column(Boolean, default=False)
+    ticket_widget_url = Column(String, nullable=True)
+    # Доп. теги (JSON-массив [{ru, en}]) — помимо основной категории tag_ru/en.
+    # По ним событие попадает в фильтры афиши (напр. «Концерт» + «Детям»).
+    tags = Column(Text, nullable=True)
 
     gallery_images = relationship("EventGalleryImage", back_populates="event", order_by="EventGalleryImage.sort_order")
 
@@ -153,6 +160,27 @@ class NewsArticle(Base):
     is_pinned = Column(Boolean, default=False)
     pin_order = Column(Integer, default=0)
     gallery = Column(Text, nullable=True)  # JSON-массив URL доп. фотографий
+
+
+class BlogPost(Base):
+    """Запись блога: текст + фото + видео (загруженные файлы или ссылки)."""
+    __tablename__ = "blog_posts"
+    id = Column(Integer, primary_key=True)
+    tag_ru = Column(String, nullable=True)
+    tag_en = Column(String, nullable=True)
+    title_ru = Column(String, nullable=False)
+    title_en = Column(String, nullable=False)
+    excerpt_ru = Column(Text, nullable=True)
+    excerpt_en = Column(Text, nullable=True)
+    content_ru = Column(Text, nullable=True)
+    content_en = Column(Text, nullable=True)
+    image = Column(String, nullable=True)   # обложка карточки
+    # JSON-массив [{type: image|video|embed, url}] — фото, видеофайлы и
+    # ссылки на видео (YouTube / Rutube / VK), в порядке показа.
+    media = Column(Text, nullable=True)
+    is_active = Column(Boolean, default=True)
+    sort_order = Column(Integer, default=0)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
 class Hall(Base):

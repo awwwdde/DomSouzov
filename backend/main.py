@@ -15,13 +15,14 @@ if BACKEND_DIR not in sys.path:
 from sqlalchemy import text as _sql_text
 from config import settings
 from database import engine, Base, SessionLocal
-from migrate_db import migrate_sqlite
+from migrate_db import migrate_sqlite, seed_default_tags
 from models import MediaFile, MediaVariant
 from routers import public, admin
 import seo
 
 Base.metadata.create_all(bind=engine)
 migrate_sqlite()
+seed_default_tags()
 
 # Прод определяем по не-SQLite БД (на проде — PostgreSQL). В проде прячем
 # интерактивную схему API (/docs, /openapi.json) — меньше раскрываем поверхность.
@@ -60,7 +61,9 @@ app.add_middleware(
 #                    и под script-src не подпадает;
 #   • style-src    — 'unsafe-inline' обязателен: framer-motion анимирует элементы
 #                    через атрибут style, без него анимации по всему сайту встанут;
-#   • frame-src    — iframe карты на странице «Контакты» (yandex.ru/map-widget);
+#   • frame-src    — iframe карты на странице «Контакты» (yandex.ru/map-widget),
+#                    виджет покупки билетов Тикетленда и видео в блоге
+#                    (YouTube / Rutube / VK Видео);
 #   • object-src   — 'none' и base-uri 'self' закрывают классические обходы CSP;
 #   • frame-ancestors дублирует X-Frame-Options (его понимают современные браузеры).
 _CSP = "; ".join([
@@ -75,7 +78,8 @@ _CSP = "; ".join([
     "style-src 'self' 'unsafe-inline'",
     "script-src 'self' https://mc.yandex.ru",
     "connect-src 'self' https://mc.yandex.ru",
-    "frame-src https://yandex.ru https://mc.yandex.ru",
+    "frame-src https://yandex.ru https://mc.yandex.ru https://ticketland.ru https://*.ticketland.ru "
+    "https://www.youtube.com https://www.youtube-nocookie.com https://rutube.ru https://vk.com https://vkvideo.ru",
     "upgrade-insecure-requests",
 ])
 

@@ -4,9 +4,11 @@
 только отсутствующие ТАБЛИЦЫ, но не добавляет новые КОЛОНКИ в уже
 существующие — поэтому при добавлении полей в модели нужно прогонять это.
 """
+import json
+
 from sqlalchemy import text
 
-from database import engine
+from database import engine, SessionLocal
 from config import settings
 
 
@@ -23,6 +25,9 @@ def migrate_sqlite() -> None:
         ("events", "image_vertical", "VARCHAR"),
         ("events", "is_lead", bool_default),
         ("events", "dates", "TEXT"),
+        ("events", "ticket_widget", bool_default),
+        ("events", "ticket_widget_url", "VARCHAR"),
+        ("events", "tags", "TEXT"),
         ("news", "is_pinned", bool_default),
         ("news", "pin_order", "INTEGER DEFAULT 0"),
         ("news", "gallery", "TEXT"),
@@ -56,3 +61,52 @@ def migrate_sqlite() -> None:
                 conn.execute(text(sql))
         except Exception:
             pass
+
+
+# Теги мероприятий и новостей по умолчанию. Редактируются в админке
+# («Настройки → Теги»), хранятся JSON-списком в site_settings.event_tags.
+# `filter` — подпись кнопки в фильтре афиши; пусто → тег не в фильтре.
+DEFAULT_TAGS = [
+    ("Концерт", "Concert", "Концерты", "Concerts"),
+    ("Гала-концерт", "Gala concert", "", ""),
+    ("Бал", "Ball", "Балы", "Balls"),
+    ("Форум", "Forum", "Форумы", "Forums"),
+    ("Конференция", "Conference", "", ""),
+    ("Съезд", "Congress", "", ""),
+    ("Спектакль", "Performance", "Спектакли", "Performances"),
+    ("Фестиваль", "Festival", "", ""),
+    ("Церемония", "Ceremony", "", ""),
+    ("Чествование", "Tribute", "", ""),
+    ("Творческий вечер", "Artist’s evening", "", ""),
+    ("Выставка", "Exhibition", "Выставки", "Exhibitions"),
+    ("Показ", "Screening", "Показы", "Screenings"),
+    ("Презентация", "Presentation", "Презентации", "Presentations"),
+    ("Экскурсия", "Guided tour", "", ""),
+    ("Лекция", "Lecture", "", ""),
+    ("Детям", "For children", "Детям", "For children"),
+    ("Кинопоказ", "Film screening", "", ""),
+    ("Премия", "Award ceremony", "", ""),
+    ("Приём", "Reception", "", ""),
+]
+
+
+def seed_default_tags() -> None:
+    """Создаёт список тегов, если его ещё нет (существующий не трогаем —
+    даже пустой: значит, админ сам всё удалил)."""
+    from models import SiteSettings
+
+    db = SessionLocal()
+    try:
+        if db.query(SiteSettings).filter_by(key="event_tags").first():
+            return
+        items = [
+            {"name": {"ru": ru, "en": en}, "filter": {"ru": fru, "en": fen}}
+            for ru, en, fru, fen in DEFAULT_TAGS
+        ]
+        raw = json.dumps(items, ensure_ascii=False)
+        db.add(SiteSettings(key="event_tags", value_ru=raw, value_en=raw))
+        db.commit()
+    except Exception:
+        db.rollback()
+    finally:
+        db.close()

@@ -91,6 +91,10 @@ class EventBase(BaseModel):
     is_pinned: bool = False
     pin_order: int = 0
     age_rating: Optional[str] = None
+    ticket_widget: bool = False
+    ticket_widget_url: Optional[str] = None
+    # JSON-массив доп. тегов [{ru, en}]
+    tags: Optional[str] = None
 
 
 class EventCreate(EventBase):
@@ -139,6 +143,39 @@ class NewsUpdate(NewsBase):
 
 
 class NewsOut(NewsBase):
+    id: int
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+# Blog
+class BlogBase(BaseModel):
+    tag_ru: Optional[str] = None
+    tag_en: Optional[str] = None
+    title_ru: str
+    title_en: str
+    excerpt_ru: Optional[str] = None
+    excerpt_en: Optional[str] = None
+    content_ru: Optional[str] = None
+    content_en: Optional[str] = None
+    image: Optional[str] = None
+    media: Optional[str] = None
+    is_active: bool = True
+    sort_order: int = 0
+    created_at: Optional[datetime] = None
+
+
+class BlogCreate(BlogBase):
+    pass
+
+
+class BlogUpdate(BlogBase):
+    pass
+
+
+class BlogOut(BlogBase):
     id: int
     created_at: datetime
 

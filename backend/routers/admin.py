@@ -12,6 +12,7 @@ from models import (
     SiteSettings,
     Event,
     NewsArticle,
+    BlogPost,
     Hall,
     GalleryImage,
     GalleryCategory,
@@ -28,6 +29,7 @@ from schemas import (
     SettingsUpdate, SettingItem,
     EventCreate, EventUpdate, EventOut,
     NewsCreate, NewsUpdate, NewsOut,
+    BlogCreate, BlogUpdate, BlogOut,
     HallCreate, HallUpdate, HallOut,
     ReviewCreate, ReviewUpdate, ReviewOut,
     GalleryCreate, GalleryUpdate, GalleryOut,
@@ -316,9 +318,20 @@ def list_events(db: Session = Depends(get_db), _: AdminUser = Depends(get_curren
     return db.query(Event).order_by(Event.sort_order).all()
 
 
+def _event_data(body: EventCreate) -> dict:
+    data = body.model_dump()
+    # Виджет Тикетленда и ссылка на страницу покупки взаимоисключающие:
+    # при включённом виджете ссылку не сохраняем (и наоборот).
+    if data.get("ticket_widget"):
+        data["ticket_url"] = None
+    else:
+        data["ticket_widget_url"] = None
+    return data
+
+
 @router.post("/events", response_model=EventOut)
 def create_event(body: EventCreate, db: Session = Depends(get_db), _: AdminUser = Depends(get_current_admin)):
-    event = Event(**body.model_dump())
+    event = Event(**_event_data(body))
     db.add(event)
     db.commit()
     db.refresh(event)
@@ -330,7 +343,7 @@ def update_event(event_id: int, body: EventUpdate, db: Session = Depends(get_db)
     event = db.query(Event).filter_by(id=event_id).first()
     if not event:
         raise HTTPException(404, "Not found")
-    for k, v in body.model_dump().items():
+    for k, v in _event_data(body).items():
         setattr(event, k, v)
     db.commit()
     db.refresh(event)
@@ -387,6 +400,49 @@ def delete_news(news_id: int, db: Session = Depends(get_db), _: AdminUser = Depe
     if not article:
         raise HTTPException(404, "Not found")
     db.delete(article)
+    db.commit()
+    return {"ok": True}
+
+
+# ──────────── BLOG ────────────
+
+@router.get("/blog", response_model=List[BlogOut])
+def list_blog(db: Session = Depends(get_db), _: AdminUser = Depends(get_current_admin)):
+    return db.query(BlogPost).order_by(BlogPost.created_at.desc()).all()
+
+
+@router.post("/blog", response_model=BlogOut)
+def create_blog(body: BlogCreate, db: Session = Depends(get_db), _: AdminUser = Depends(get_current_admin)):
+    data = body.model_dump()
+    if data.get("created_at") is None:
+        data.pop("created_at", None)
+    post = BlogPost(**data)
+    db.add(post)
+    db.commit()
+    db.refresh(post)
+    return post
+
+
+@router.put("/blog/{post_id}", response_model=BlogOut)
+def update_blog(post_id: int, body: BlogUpdate, db: Session = Depends(get_db), _: AdminUser = Depends(get_current_admin)):
+    post = db.query(BlogPost).filter_by(id=post_id).first()
+    if not post:
+        raise HTTPException(404, "Not found")
+    for k, v in body.model_dump().items():
+        if k == "created_at" and v is None:
+            continue
+        setattr(post, k, v)
+    db.commit()
+    db.refresh(post)
+    return post
+
+
+@router.delete("/blog/{post_id}")
+def delete_blog(post_id: int, db: Session = Depends(get_db), _: AdminUser = Depends(get_current_admin)):
+    post = db.query(BlogPost).filter_by(id=post_id).first()
+    if not post:
+        raise HTTPException(404, "Not found")
+    db.delete(post)
     db.commit()
     return {"ok": True}
 

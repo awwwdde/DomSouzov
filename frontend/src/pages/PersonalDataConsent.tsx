@@ -1,5 +1,6 @@
 import LegalDocument from '../components/LegalDocument';
 import { useSite } from '../context/SiteContext';
+import { useLegalText } from '../lib/legal';
 
 const BODY_RU = `Предоставляя свои персональные данные, пользователь даёт согласие на обработку, хранение и использование своих персональных данных ФГБУ «Управление по эксплуатации зданий Федерального Собрания Российской Федерации» (далее — Оператор) на основании Федерального закона № 152-ФЗ «О персональных данных» от 27.07.2006 в следующих целях:
 — осуществление клиентской поддержки;
@@ -53,9 +54,10 @@ The Operator reserves the right to unilaterally amend these rules, provided that
 
 export default function PersonalDataConsent() {
   const { lang, t } = useSite();
+  const legal = useLegalText('consent_body');
 
   const title = t('consent_title') || (lang === 'ru' ? 'Обработка персональных данных' : 'Personal data processing');
-  const body = t('consent_body') || (lang === 'ru' ? BODY_RU : BODY_EN);
+  const body = legal === null ? '' : (legal[lang] || legal.ru) || (lang === 'ru' ? BODY_RU : BODY_EN);
 
   return <LegalDocument title={title} body={body} path="personal-data-consent" lang={lang} />;
 }

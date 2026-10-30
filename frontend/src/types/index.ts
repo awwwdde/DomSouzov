@@ -28,6 +28,8 @@ export interface Event {
   dates?: EventOccurrence[];
   hall: BilingualString;
   tag: BilingualString;
+  /** Доп. теги помимо основной категории (напр. «Детям»). */
+  tags?: BilingualString[];
   price: BilingualString;
   description: BilingualString;
   image: string | null;
@@ -36,10 +38,15 @@ export interface Event {
   is_lead?: boolean;
   has_ticket?: boolean;
   ticket_url?: string | null;
+  /** Виджет Тикетленда вместо ссылки ticket_url (взаимоисключающие). */
+  ticket_widget?: boolean;
+  ticket_widget_url?: string | null;
   age_rating?: string | null;
   is_pinned?: boolean;
   pin_order?: number;
   gallery?: EventGalleryImage[];
+  /** false — облегчённая версия из /api/content (без полного текста). */
+  full?: boolean;
 }
 
 export interface NewsMedia {
@@ -59,6 +66,27 @@ export interface NewsArticle {
   is_pinned?: boolean;
   pin_order?: number;
   created_at?: string | null;
+  /** false — облегчённая версия из /api/content (без полного текста). */
+  full?: boolean;
+}
+
+export interface BlogMedia {
+  /** embed — ссылка на YouTube / Rutube / VK Видео (iframe). */
+  type: 'image' | 'video' | 'embed';
+  url: string;
+}
+
+export interface BlogPost {
+  id: number;
+  tag: BilingualString;
+  title: BilingualString;
+  excerpt: BilingualString;
+  content: BilingualString;
+  image: string | null;
+  media: BlogMedia[];
+  created_at?: string | null;
+  /** false — облегчённая версия из /api/content (без полного текста). */
+  full?: boolean;
 }
 
 export interface HallFeature {
@@ -173,6 +201,7 @@ export interface SiteContent {
   settings: SiteSettings;
   events: Event[];
   news: NewsArticle[];
+  blog?: BlogPost[];
   halls: Hall[];
   gallery: GalleryImage[];
   gallery_categories: GalleryCategory[];

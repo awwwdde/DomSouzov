@@ -28,8 +28,10 @@ export default function PartnersSection({ partners, lang }: Props) {
         </h2>
       </div>
 
-      {/* Сетка логотипов: 6 в ряд, одинаковые боксы, левый край — под заголовком. */}
-      <RevealList className="grid grid-cols-3 gap-x-6 gap-y-10 sm:grid-cols-3 md:grid-cols-6 md:gap-x-8 md:gap-y-12">
+      {/* Ряд логотипов одной высоты: ширина у каждого своя (по пропорциям файла),
+          поэтому не сетка с равными ячейками, а flex с переносом. В равных ячейках
+          вытянутые лого (напр. 15:1) ужимались по ширине и становились крошечными. */}
+      <RevealList className="flex flex-wrap items-center gap-x-12 gap-y-10 md:gap-x-16 md:gap-y-12">
         {rows.map((p) => (
           <RevealItem key={p.id} y={12} className="will-change-transform">
             <PartnerItem partner={p} label={l(p.name)} reduced={reduced} />
@@ -56,12 +58,14 @@ function PartnerItem({
   const href = partner.url?.trim();
 
   const logo = (
-    <div className="flex h-28 w-full items-center justify-center md:h-32">
+    <div className="flex h-12 items-center md:h-14">
       {partner.logo ? (
         <motion.img
-          {...imgAttrs(partner.logo, '(min-width:768px) 220px, 45vw', 480)}
+          {...imgAttrs(partner.logo, '320px', 640)}
           alt={label}
-          className="max-h-full max-w-full object-contain"
+          // Одна высота у всех логотипов, ширина — по пропорциям (с потолком,
+          // чтобы очень вытянутое лого не растягивалось на пол-экрана).
+          className="h-full w-auto max-w-[260px] object-contain md:max-w-[320px]"
           loading="lazy"
           initial={false}
           animate={{ opacity: reduced ? 1 : 0.92 }}

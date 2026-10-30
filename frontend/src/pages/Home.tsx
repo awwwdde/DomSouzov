@@ -12,6 +12,7 @@ import { DURATION, transitionBase, useReducedMotionActive } from '../lib/motion'
 import { formatDayMonthFromEvent, sortEventsByDate } from '../lib/eventDates';
 import { eventCategoryIcon } from '../lib/eventCategory';
 import { pickHomeEvents, pickHomeNews } from '../lib/homePick';
+import TicketButton from '../components/TicketButton';
 import { imgAttrs } from '../lib/img';
 import { useSite } from '../context/SiteContext';
 import type { Event, NewsArticle } from '../types';
@@ -400,7 +401,6 @@ function EditorialCardGrid({
         const tag = l(ev.tag);
         const date = formatDayMonthFromEvent(ev, lang);
         const Icon = eventCategoryIcon(ev.tag.ru || ev.tag.en);
-        const buyHref = ev.has_ticket && ev.ticket_url ? ev.ticket_url : null;
 
         return (
           <RevealItem key={`event-${ev.id}`} y={16}>
@@ -459,16 +459,11 @@ function EditorialCardGrid({
                 >
                   {lang === 'ru' ? 'Подробнее' : 'Details'}
                 </Link>
-                {buyHref ? (
-                  <a
-                    href={buyHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-9 items-center rounded-full bg-accent px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-paper transition hover:bg-accent-deep"
-                  >
-                    {lang === 'ru' ? 'Купить билет' : 'Buy tickets'}
-                  </a>
-                ) : null}
+                <TicketButton
+                  event={ev}
+                  lang={lang}
+                  className="inline-flex min-h-9 items-center rounded-full bg-accent px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-paper transition hover:bg-accent-deep"
+                />
               </div>
             </motion.div>
           </RevealItem>
