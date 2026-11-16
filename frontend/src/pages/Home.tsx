@@ -42,7 +42,7 @@ const DEFAULT_MARQUEE: RawItem[] = [
 ];
 
 export default function Home() {
-  const { lang, content, t, list, pickItem } = useSite();
+  const { lang, content, t, list, pickItem, tx } = useSite();
   const reduced = useReducedMotionActive();
   const events = content?.events ?? [];
   const news = content?.news ?? [];
@@ -62,23 +62,15 @@ export default function Home() {
 
   const promos = list<RawItem>('home_promos', []);
 
-  const thesis = t('home_thesis') || (lang === 'ru'
-    ? 'Дом Союзов — историческая концертная и церемониальная площадка в центре Москвы. Колонный зал работает с 1784 года: классические концерты, публичные дискуссии, торжественные церемонии и съёмки.'
-    : 'House of Unions is a historic concert and ceremonial venue in the heart of Moscow. The Hall of Columns has operated since 1784: classical concerts, public discussions, ceremonies, and filming.');
-  const organizersBody = t('home_organizers_body') || (lang === 'ru'
-    ? 'Колонный, Октябрьский и Малый залы доступны для концертов, церемоний, форумов и съёмок. Сопровождение и техническое обеспечение.'
-    : 'The Hall of Columns and the October and Small halls are available for concerts, ceremonies, forums and filming. Full production support.');
-  const visitorsBody = t('home_visitors_body') || (lang === 'ru'
-    ? 'Афиша концертов и публичных программ, информация о посещении, доступная среда и экскурсии по историческим залам.'
-    : 'Programme of concerts and public events, visitor information, accessibility, and guided tours of the historic halls.');
+  const thesis = tx('home_thesis');
+  const organizersBody = tx('home_organizers_body');
+  const visitorsBody = tx('home_visitors_body');
 
   return (
     <div className="w-full bg-paper">
       <Seo
         title={
-          lang === 'ru'
-            ? 'Дом Союзов — Колонный зал, Большая Дмитровка 1, Москва'
-            : 'House of Unions — Hall of Columns, Moscow'
+          tx('home_seo_title')
         }
         description={thesis}
         path=""
@@ -147,7 +139,7 @@ export default function Home() {
               <div className="relative mx-auto flex h-full w-full md:w-[95%] max-w-[1800px] flex-col justify-end px-5 pb-12 md:px-6 md:pb-16">
                 <span className="mb-6 inline-flex items-baseline gap-3 font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-paper/65">
                   <span className="text-paper/40">— —</span>
-                  {lang === 'ru' ? 'Колонный зал · Большая Дмитровка' : 'Hall of Columns · Bolshaya Dmitrovka'}
+                  {tx('home_hero_kicker')}
                 </span>
                 <motion.h1
                   initial={reduced ? false : { opacity: 0, y: 18 }}
@@ -155,12 +147,10 @@ export default function Home() {
                   transition={{ duration: reduced ? 0 : DURATION.slow, ease: transitionBase.ease }}
                   className="font-heading text-[clamp(64px,11vw,180px)] font-bold uppercase leading-[0.86] tracking-[-0.01em] text-paper"
                 >
-                  {lang === 'ru' ? 'Дом Союзов' : 'House of Unions'}
+                  {tx('home_hero_title')}
                 </motion.h1>
                 <p className="mt-8 max-w-[44ch] text-sm leading-7 text-paper/70 md:text-base">
-                  {lang === 'ru'
-                    ? 'Колонный зал, концерты, церемонии и публичные программы на Большой Дмитровке.'
-                    : 'The Hall of Columns, concerts, ceremonies, and public programmes on Bolshaya Dmitrovka.'}
+                  {tx('home_hero_lead')}
                 </p>
               </div>
             </div>
@@ -186,14 +176,14 @@ export default function Home() {
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <ActionButton
               to="/events"
-              text={lang === 'ru' ? 'Билеты и афиша' : 'Tickets & programme'}
+              text={tx('home_btn_events')}
               backgroundColor="#1f5f4e"
               textColor="#f7f3e8"
               strokeColor="#1f5f4e"
             />
             <ActionButton
               to="/about"
-              text={lang === 'ru' ? 'Больше о Доме' : 'About the House'}
+              text={tx('home_btn_about')}
               backgroundColor="transparent"
               textColor="#0a0a0a"
               strokeColor="#0a0a0a"
@@ -217,19 +207,17 @@ export default function Home() {
       {/* ============================================================ */}
       <Section tone="paper" spacing="md" bordered>
         <EditorialHeading
-          title={lang === 'ru' ? 'Афиша' : 'Programme'}
+          title={tx('home_events_title')}
           actionTo="/events"
-          actionText={lang === 'ru' ? 'Все события' : 'All events'}
+          actionText={tx('home_events_action')}
           size="display"
         />
 
         {homeEvents.length === 0 ? (
           <EmptyEditorialState
-            label={lang === 'ru' ? 'Сезон формируется' : 'Programme in preparation'}
+            label={tx('home_events_empty_title')}
             body={
-              lang === 'ru'
-                ? 'Афиша Колонного зала на ближайшие месяцы готовится. Следите за анонсами концертов и церемоний в наших соцсетях.'
-                : 'The Hall of Columns programme for the coming months is being prepared. Follow our social media for concert and ceremony announcements.'
+              tx('home_events_empty_body')
             }
           />
         ) : (
@@ -247,20 +235,20 @@ export default function Home() {
           <div className="md:pr-10 lg:pr-14">
             <InfoBlock
               index="01"
-              kicker={lang === 'ru' ? 'Залы' : 'Halls'}
-              title={lang === 'ru' ? 'Организаторам' : 'For organizers'}
+              kicker={tx('home_org_kicker')}
+              title={tx('home_org_title')}
               body={organizersBody}
-              ctaText={lang === 'ru' ? 'Залы и условия' : 'Halls & terms'}
+              ctaText={tx('home_org_cta')}
               ctaTo="/organizers"
             />
           </div>
           <div className="md:pl-10 lg:pl-14">
             <InfoBlock
               index="02"
-              kicker={lang === 'ru' ? 'Посещение' : 'Visit'}
-              title={lang === 'ru' ? 'Зрителям' : 'For visitors'}
+              kicker={tx('home_vis_kicker')}
+              title={tx('home_vis_title')}
               body={visitorsBody}
-              ctaText={lang === 'ru' ? 'Афиша и билеты' : 'Programme & tickets'}
+              ctaText={tx('home_vis_cta')}
               ctaTo="/audience"
             />
           </div>
@@ -272,19 +260,17 @@ export default function Home() {
       {/* ============================================================ */}
       <Section tone="paper" spacing="md" bordered>
         <EditorialHeading
-          title={lang === 'ru' ? 'Новости' : 'News'}
+          title={tx('home_news_title')}
           actionTo="/news"
-          actionText={lang === 'ru' ? 'Все материалы' : 'All stories'}
+          actionText={tx('home_news_action')}
           size="standard"
         />
 
         {homeNews.length === 0 ? (
           <EmptyEditorialState
-            label={lang === 'ru' ? 'Архив мероприятий' : 'Events archive'}
+            label={tx('home_news_empty_title')}
             body={
-              lang === 'ru'
-                ? 'Свежие материалы редакции скоро появятся здесь. Заходите за новостями о премьерах и архитектурной истории Дома.'
-                : 'Fresh editorial materials will appear here soon. Come back for news on premieres and the architectural history of the House.'
+              tx('home_news_empty_body')
             }
           />
         ) : (
@@ -390,6 +376,7 @@ function EditorialCardGrid({
   lang: 'ru' | 'en';
   reduced: boolean;
 }) {
+  const { tx } = useSite();
   const l = (obj: { ru: string; en: string }) => obj[lang] || obj.ru;
   void type;
 
@@ -457,7 +444,7 @@ function EditorialCardGrid({
                   to={href}
                   className="inline-flex min-h-9 items-center rounded-full border border-ink px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-ink transition hover:bg-ink hover:text-paper"
                 >
-                  {lang === 'ru' ? 'Подробнее' : 'Details'}
+                  {tx('home_card_details')}
                 </Link>
                 <TicketButton
                   event={ev}

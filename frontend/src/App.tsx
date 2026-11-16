@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { SiteProvider } from './context/SiteContext';
 import { VisionModeProvider } from './context/VisionModeContext';
 import Header from './components/Header';
@@ -29,6 +29,8 @@ const News = lazy(() => import('./pages/News'));
 const NewsDetail = lazy(() => import('./pages/NewsDetail'));
 const Blog = lazy(() => import('./pages/Blog'));
 const BlogDetail = lazy(() => import('./pages/BlogDetail'));
+const Documents = lazy(() => import('./pages/Documents'));
+const DocumentDetail = lazy(() => import('./pages/DocumentDetail'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const PersonalDataConsent = lazy(() => import('./pages/PersonalDataConsent'));
 const NotFound = lazy(() => import('./pages/NotFound'));
@@ -40,6 +42,7 @@ const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminEvents = lazy(() => import('./pages/admin/AdminEvents'));
 const AdminNews = lazy(() => import('./pages/admin/AdminNews'));
 const AdminBlog = lazy(() => import('./pages/admin/AdminBlog'));
+const AdminDocuments = lazy(() => import('./pages/admin/AdminDocuments'));
 const AdminHalls = lazy(() => import('./pages/admin/AdminHalls'));
 const AdminReviews = lazy(() => import('./pages/admin/AdminReviews'));
 const AdminAbout = lazy(() => import('./pages/admin/AdminAbout'));
@@ -79,6 +82,9 @@ function PublicLayout() {
               <Route path="news/:id" element={<NewsDetail />} />
               <Route path="blog" element={<Blog />} />
               <Route path="blog/:id" element={<BlogDetail />} />
+              <Route path="documents" element={<Documents />} />
+              <Route path="documents/:slug" element={<DocumentDetail />} />
+              <Route path="normativnye-dokumenty" element={<Navigate to="/documents" replace />} />
               <Route path="privacy-policy" element={<PrivacyPolicy />} />
               <Route path="personal-data-consent" element={<PersonalDataConsent />} />
               <Route path="*" element={<NotFound />} />
@@ -111,6 +117,7 @@ function AppShell() {
           <Route path="about" element={<AdminAbout />} />
           <Route path="gallery" element={<AdminGallery />} />
           <Route path="partners" element={<AdminPartners />} />
+          <Route path="documents" element={<AdminDocuments />} />
           <Route path="requests" element={<AdminRequests />} />
           <Route path="users" element={<AdminUsers />} />
           <Route path="settings" element={<AdminSettings />} />

@@ -76,13 +76,11 @@ function HallSlider({ images, alt, fallbackLabel }: { images: string[]; alt: str
 }
 
 export default function Halls() {
-  const { lang, content, t } = useSite();
+  const { lang, content, t, tx } = useSite();
   // Буфет/анфилада (rider_only) показываем только в тех. райдере на «Организаторам».
   const halls = (content?.halls ?? []).filter((h) => !h.rider_only);
-  const title = t('halls_title') || (lang === 'ru' ? 'Залы' : 'Halls');
-  const lead = t('halls_lead') || (lang === 'ru'
-    ? 'Два исторических зала. Коринфские колонны и пять хрустальных люстр в главном — камерная плотность в Октябрьском. Каждый зал доступен для мероприятий.'
-    : 'Two historic halls. Corinthian columns and five crystal chandeliers in the principal; chamber intimacy in the October. Each hall is available for events.');
+  const title = tx('halls_title');
+  const lead = tx('halls_lead');
 
   const l = (obj: { ru: string; en: string }) => obj[lang] || obj.ru;
 
@@ -91,7 +89,7 @@ export default function Halls() {
       <Seo title={`${title} — Дом Союзов`} description={lead} path="halls" lang={lang} keywords={['аренда зала', 'Колонный зал', 'Октябрьский зал', 'вместимость']} />
       <RevealSection className="grid gap-8 border-b border-line bg-paper px-5 pb-14 pt-28 md:grid-cols-[1.1fr_1fr] md:px-12 md:pb-16 md:pt-32">
         <div>
-          <PageKicker>{lang === 'ru' ? 'Главная · Залы' : 'Home · Halls'}</PageKicker>
+          <PageKicker>{tx('halls_kicker')}</PageKicker>
           <h1 className="font-heading text-[clamp(52px,9vw,140px)] font-bold uppercase leading-[0.86] tracking-[0.04em] text-ink">
             {title}
           </h1>
@@ -99,7 +97,7 @@ export default function Halls() {
         <div className="flex flex-col items-start gap-6 self-end md:items-end">
           <ActionButton
             to="/organizers"
-            text={lang === 'ru' ? 'Залы и условия' : 'Halls & terms'}
+            text={tx('halls_btn')}
             backgroundColor="#0a0a0a"
             textColor="#f0ebe0"
           />
@@ -156,7 +154,7 @@ export default function Halls() {
                     to={`/organizers?hall=${hall.id}`}
                     className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-ink transition hover:underline hover:underline-offset-4"
                   >
-                    {lang === 'ru' ? 'Подробнее о зале' : 'More about the hall'}
+                    {tx('halls_more')}
                     <span aria-hidden>→</span>
                   </Link>
                 </div>

@@ -78,6 +78,7 @@ function uniqueByEvent(items: Occurrence[]): Occurrence[] {
 }
 
 function CompactStrip({ events, lang }: { events: Event[]; lang: Lang }) {
+  const { tx } = useSite();
   const reduced = useReducedMotionActive();
   const l = (obj: { ru: string; en: string }) => obj[lang] || obj.ru;
   const stripDates = useMemo(
@@ -105,14 +106,14 @@ function CompactStrip({ events, lang }: { events: Event[]; lang: Lang }) {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="font-heading text-[clamp(26px,3.5vw,40px)] font-bold uppercase leading-none tracking-[0.04em] text-ink">
-            {lang === 'ru' ? 'Календарь' : 'Calendar'}
+            {tx('cal_title')}
           </h2>
         </div>
         <Link
           to="/events"
           className="text-[10px] font-bold uppercase tracking-[0.18em] text-ink underline decoration-line underline-offset-4 transition hover:underline hover:underline-offset-4"
         >
-          {lang === 'ru' ? 'Полная афиша →' : 'Full programme →'}
+          {tx('cal_full')}
         </Link>
       </div>
 
@@ -165,7 +166,7 @@ function CompactStrip({ events, lang }: { events: Event[]; lang: Lang }) {
           >
             {dayEvents.length === 0 ? (
               <p className="text-sm text-ink-soft">
-                {lang === 'ru' ? 'На эту дату событий в афише нет.' : 'No events listed for this date.'}
+                {tx('cal_empty_day')}
               </p>
             ) : (
               dayEvents.map(({ event: ev, time }) => (
@@ -198,7 +199,7 @@ function FullCalendar({ events, lang }: { events: Event[]; lang: Lang }) {
   const [view, setView] = useState<'week' | 'month'>('week');
   const [selected, setSelected] = useState<Date | null>(null);
   const [filterIdx, setFilterIdx] = useState(0);
-  const { content } = useSite();
+  const { content, tx } = useSite();
 
   const l = (obj: { ru: string; en: string }) => obj[lang] || obj.ru;
 
@@ -289,15 +290,13 @@ function FullCalendar({ events, lang }: { events: Event[]; lang: Lang }) {
 
   const titleText =
     view === 'week'
-      ? lang === 'ru'
-        ? `Неделя ${formatRange(weekDates, lang)}`
-        : `Week of ${formatRange(weekDates, lang)}`
+      ? tx('cal_week_of').replace('{range}', formatRange(weekDates, lang))
       : lang === 'ru'
         ? `${RU_MONTHS_NOM[cursor.getMonth()]} ${cursor.getFullYear()}`
         : `${EN_MONTHS[cursor.getMonth()]} ${cursor.getFullYear()}`;
 
   const filterLabels = [
-    lang === 'ru' ? 'Все' : 'All',
+    tx('cal_all'),
     ...filterTags.map((t) => (lang === 'ru' ? t.filter.ru : t.filter.en || t.filter.ru)),
   ];
   const weekdayLabels = lang === 'ru' ? RU_WEEKDAYS_MON : EN_WEEKDAYS_MON;
@@ -306,9 +305,7 @@ function FullCalendar({ events, lang }: { events: Event[]; lang: Lang }) {
     ? lang === 'ru'
       ? `${selected.getDate()} ${RU_MONTHS[selected.getMonth()]} ${selected.getFullYear()}`
       : `${EN_MONTHS[selected.getMonth()]} ${selected.getDate()}, ${selected.getFullYear()}`
-    : lang === 'ru'
-      ? 'Все мероприятия'
-      : 'All events';
+    : tx('cal_all_events');
 
   return (
     <section className="bg-paper px-5 pb-20 md:px-12">
@@ -339,7 +336,7 @@ function FullCalendar({ events, lang }: { events: Event[]; lang: Lang }) {
               onClick={goToday}
               className="inline-flex h-10 items-center border border-line bg-white px-4 text-[10px] font-bold uppercase tracking-[0.16em] text-ink transition hover:border-ink"
             >
-              {lang === 'ru' ? 'Сегодня' : 'Today'}
+              {tx('cal_today')}
             </button>
             <button
               type="button"
@@ -358,7 +355,7 @@ function FullCalendar({ events, lang }: { events: Event[]; lang: Lang }) {
                   view === 'week' ? 'bg-ink text-white' : 'text-ink hover:bg-paper-soft',
                 ].join(' ')}
               >
-                {lang === 'ru' ? 'Неделя' : 'Week'}
+                {tx('cal_week')}
               </button>
               <button
                 type="button"
@@ -368,7 +365,7 @@ function FullCalendar({ events, lang }: { events: Event[]; lang: Lang }) {
                   view === 'month' ? 'bg-ink text-white' : 'text-ink hover:bg-paper-soft',
                 ].join(' ')}
               >
-                {lang === 'ru' ? 'Месяц' : 'Month'}
+                {tx('cal_month')}
               </button>
             </div>
           </div>
@@ -376,7 +373,7 @@ function FullCalendar({ events, lang }: { events: Event[]; lang: Lang }) {
 
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <span className="mr-1 text-[10px] font-bold uppercase tracking-[0.18em] text-muted">
-            {lang === 'ru' ? 'ФИЛЬТР' : 'FILTER'}
+            {tx('cal_filter')}
           </span>
           {filterLabels.map((f, i) => (
             <button
@@ -523,7 +520,7 @@ function FullCalendar({ events, lang }: { events: Event[]; lang: Lang }) {
             onClick={() => setSelected(null)}
             className="border border-line bg-white px-4 py-2 font-heading text-sm font-bold uppercase tracking-[0.08em] text-ink transition hover:border-ink"
           >
-            {lang === 'ru' ? 'Сбросить день' : 'Clear day'}
+            {tx('cal_clear_day')}
           </button>
         ) : null}
       </div>
@@ -539,16 +536,10 @@ function FullCalendar({ events, lang }: { events: Event[]; lang: Lang }) {
             className="border-b border-line py-10 text-center text-sm text-ink-soft"
           >
             {selected
-              ? lang === 'ru'
-                ? 'На эту дату событий нет.'
-                : 'No events on this date.'
+              ? tx('cal_empty_selected')
               : filterIdx === 0
-                ? lang === 'ru'
-                  ? 'Мероприятий пока нет.'
-                  : 'No events yet.'
-                : lang === 'ru'
-                  ? 'По выбранному фильтру событий нет.'
-                  : 'No events match the selected filter.'}
+                ? tx('cal_empty')
+                : tx('cal_empty_filter')}
           </motion.div>
         ) : (
           <motion.div
@@ -626,9 +617,9 @@ function FullCalendar({ events, lang }: { events: Event[]; lang: Lang }) {
                       <span>{l(event.hall)}</span>
                       {isMulti && !selected ? (
                         <span className="rounded-full border border-accent px-2 py-0.5 text-accent">
-                          {lang === 'ru'
-                            ? `${event.dates!.length} сеансов · ${formatDayMonthFromEvent(event, lang)}`
-                            : `${event.dates!.length} dates · ${formatDayMonthFromEvent(event, lang)}`}
+                          {tx('cal_sessions')
+                            .replace('{n}', String(event.dates!.length))
+                            .replace('{date}', formatDayMonthFromEvent(event, lang))}
                         </span>
                       ) : null}
                       {event.age_rating ? (
@@ -651,7 +642,7 @@ function FullCalendar({ events, lang }: { events: Event[]; lang: Lang }) {
                       />
                       <ActionButton
                         to={`/events/${event.id}`}
-                        text={lang === 'ru' ? 'Подробнее' : 'Details'}
+                        text={tx('cal_details')}
                         backgroundColor="transparent"
                         textColor="#0a0a0a"
                         strokeColor="#0a0a0a"

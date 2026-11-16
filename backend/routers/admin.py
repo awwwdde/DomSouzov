@@ -13,6 +13,7 @@ from models import (
     Event,
     NewsArticle,
     BlogPost,
+    NormativeDocument,
     Hall,
     GalleryImage,
     GalleryCategory,
@@ -30,6 +31,7 @@ from schemas import (
     EventCreate, EventUpdate, EventOut,
     NewsCreate, NewsUpdate, NewsOut,
     BlogCreate, BlogUpdate, BlogOut,
+    DocumentCreate, DocumentUpdate, DocumentOut,
     HallCreate, HallUpdate, HallOut,
     ReviewCreate, ReviewUpdate, ReviewOut,
     GalleryCreate, GalleryUpdate, GalleryOut,
@@ -443,6 +445,62 @@ def delete_blog(post_id: int, db: Session = Depends(get_db), _: AdminUser = Depe
     if not post:
         raise HTTPException(404, "Not found")
     db.delete(post)
+    db.commit()
+    return {"ok": True}
+
+
+# ──────────── NORMATIVE DOCUMENTS ────────────
+
+_SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def _document_data(body) -> dict:
+    data = body.model_dump()
+    data["slug"] = (data.get("slug") or "").strip().lower()
+    if not _SLUG_RE.match(data["slug"]):
+        raise HTTPException(400, "Адрес страницы: только латиница, цифры и дефис (например, licenzionnoe-soglashenie)")
+    return data
+
+
+@router.get("/documents", response_model=List[DocumentOut])
+def list_documents(db: Session = Depends(get_db), _: AdminUser = Depends(get_current_admin)):
+    return db.query(NormativeDocument).order_by(NormativeDocument.sort_order, NormativeDocument.id).all()
+
+
+@router.post("/documents", response_model=DocumentOut)
+def create_document(body: DocumentCreate, db: Session = Depends(get_db), _: AdminUser = Depends(get_current_admin)):
+    data = _document_data(body)
+    if db.query(NormativeDocument).filter_by(slug=data["slug"]).first():
+        raise HTTPException(400, "Документ с таким адресом уже есть")
+    doc = NormativeDocument(**data)
+    db.add(doc)
+    db.commit()
+    db.refresh(doc)
+    return doc
+
+
+@router.put("/documents/{doc_id}", response_model=DocumentOut)
+def update_document(doc_id: int, body: DocumentUpdate, db: Session = Depends(get_db), _: AdminUser = Depends(get_current_admin)):
+    doc = db.query(NormativeDocument).filter_by(id=doc_id).first()
+    if not doc:
+        raise HTTPException(404, "Not found")
+    data = _document_data(body)
+    clash = db.query(NormativeDocument).filter(NormativeDocument.slug == data["slug"], NormativeDocument.id != doc_id).first()
+    if clash:
+        raise HTTPException(400, "Документ с таким адресом уже есть")
+    for k, v in data.items():
+        setattr(doc, k, v)
+    db.commit()
+    db.refresh(doc)
+    return doc
+
+
+@router.delete("/documents/{doc_id}")
+def delete_document(doc_id: int, db: Session = Depends(get_db), _: AdminUser = Depends(get_current_admin)):
+    doc = db.query(NormativeDocument).filter_by(id=doc_id).first()
+    if not doc:
+        raise HTTPException(404, "Not found")
+    db.delete(doc)
     db.commit()
     return {"ok": True}
 

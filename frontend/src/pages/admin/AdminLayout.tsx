@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { getMe, adminLogout } from '../../api/client';
 import {
   BookOpen, CalendarDays, Cog, ExternalLink, GalleryHorizontal, Handshake, Inbox,
-  LayoutDashboard, Landmark, LogOut, Menu, MessageSquareQuote, Newspaper, NotebookPen, Users, X,
+  FileText, LayoutDashboard, Landmark, LogOut, Menu, MessageSquareQuote, Newspaper, NotebookPen, Users, X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -26,6 +26,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { path: '/admin/gallery', label: 'Галерея', icon: GalleryHorizontal },
       { path: '/admin/about', label: 'О Доме', icon: BookOpen },
       { path: '/admin/partners', label: 'Партнёры', icon: Handshake },
+      { path: '/admin/documents', label: 'Документы', icon: FileText },
     ],
   },
   {

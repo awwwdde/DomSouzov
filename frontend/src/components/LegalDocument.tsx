@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useSite } from '../context/SiteContext';
+import { useMemo, type ReactNode } from 'react';
 import { Section } from './Section';
 import Seo from './Seo';
 import { PageKicker } from './PageKicker';
@@ -63,6 +64,10 @@ export default function LegalDocument({
   lang,
   kicker,
   updated,
+  noindex = true,
+  description,
+  jsonLd,
+  actions,
 }: {
   title: string;
   body: string;
@@ -70,27 +75,35 @@ export default function LegalDocument({
   lang: 'ru' | 'en';
   kicker?: string;
   updated?: string;
+  /** Правовые страницы закрыты от индексации; нормативные документы — открыты. */
+  noindex?: boolean;
+  description?: string;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  /** Кнопки под заголовком (например, «Открыть PDF» / «Скачать PDF»). */
+  actions?: ReactNode;
 }) {
+  const { tx } = useSite();
   const blocks = useMemo(() => parseBlocks(body), [body]);
   const sections = useMemo(() => blocks.filter((b) => b.kind === 'h1'), [blocks]);
   const hasToc = sections.length >= 2;
 
   return (
     <Section spacing="md" bordered>
-      <Seo title={`${title} — Дом Союзов`} path={path} lang={lang} noindex />
+      <Seo title={`${title} — Дом Союзов`} description={description} path={path} lang={lang} noindex={noindex} jsonLd={jsonLd} />
 
       {/* Шапка документа */}
       <header className="border-b border-line pb-8 md:pb-10">
-        <PageKicker>{kicker || (lang === 'ru' ? 'Правовая информация' : 'Legal')}</PageKicker>
+        <PageKicker>{kicker || tx('common_legal_kicker')}</PageKicker>
         <h1 className="font-heading text-[clamp(30px,5vw,76px)] font-bold uppercase leading-[0.92] tracking-[0.02em] text-ink">
           {title}
         </h1>
         {updated ? (
           <p className="mt-4 text-[12px] font-medium uppercase tracking-[0.16em] text-muted">
-            {lang === 'ru' ? 'Обновлено: ' : 'Updated: '}
+            {tx('common_legal_updated')}
             {updated}
           </p>
         ) : null}
+        {actions ? <div className="mt-6 flex flex-wrap gap-3">{actions}</div> : null}
       </header>
 
       <div className="mt-10 grid gap-10 md:mt-14 md:grid-cols-12 md:gap-12">
@@ -99,7 +112,7 @@ export default function LegalDocument({
           <aside className="md:col-span-4 lg:col-span-3">
             <div className="md:sticky md:top-28">
               <div className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-muted">
-                {lang === 'ru' ? 'Содержание' : 'Contents'}
+                {tx('common_legal_contents')}
               </div>
               <nav className="grid gap-1 border-l border-line">
                 {sections.map((h) => (

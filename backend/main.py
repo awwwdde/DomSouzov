@@ -15,7 +15,7 @@ if BACKEND_DIR not in sys.path:
 from sqlalchemy import text as _sql_text
 from config import settings
 from database import engine, Base, SessionLocal
-from migrate_db import migrate_sqlite, seed_default_tags
+from migrate_db import migrate_sqlite, seed_default_tags, seed_default_documents
 from models import MediaFile, MediaVariant
 from routers import public, admin
 import seo
@@ -23,6 +23,7 @@ import seo
 Base.metadata.create_all(bind=engine)
 migrate_sqlite()
 seed_default_tags()
+seed_default_documents()
 
 # Прод определяем по не-SQLite БД (на проде — PostgreSQL). В проде прячем
 # интерактивную схему API (/docs, /openapi.json) — меньше раскрываем поверхность.

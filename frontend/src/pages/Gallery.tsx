@@ -13,16 +13,13 @@ function mediaUrl(path: string | null | undefined) {
 }
 
 export default function Gallery() {
-  const { lang, content, t } = useSite();
+  const { lang, content, t, tx } = useSite();
   const categories = content?.gallery_categories ?? [];
   const items = content?.gallery ?? [];
 
-  const title = t('gallery_title') || (lang === 'ru' ? 'Галерея' : 'Gallery');
+  const title = tx('gallery_title');
   const lead =
-    t('gallery_lead') ||
-    (lang === 'ru'
-      ? 'Архитектура, залы, мероприятия и история Дома Союзов. Выберите тему — откроется коллекция снимков.'
-      : 'Architecture, halls, events and the history of the House of Unions. Pick a theme to open the collection.');
+    tx('gallery_lead');
 
   const l = (obj?: { ru: string; en: string }) => (obj ? obj[lang] || obj.ru : '');
 
@@ -47,7 +44,7 @@ export default function Gallery() {
       <Seo title={`${title} — Дом Союзов`} description={lead} path="gallery" lang={lang} keywords={['галерея', 'фото', 'интерьеры', 'съёмки']} />
 
       <RevealSection className="border-b border-line bg-paper px-5 pb-14 pt-28 md:px-12 md:pb-16 md:pt-32">
-        <PageKicker>{lang === 'ru' ? 'Главная · Галерея' : 'Home · Gallery'}</PageKicker>
+        <PageKicker>{tx('gallery_kicker')}</PageKicker>
         <h1 className="font-heading text-[clamp(52px,9vw,140px)] font-bold uppercase leading-[0.86] tracking-[0.04em] text-ink">
           {title}
         </h1>
@@ -55,9 +52,7 @@ export default function Gallery() {
 
       {blocks.length === 0 ? (
         <section className="px-5 py-20 text-center text-sm text-muted md:px-12">
-          {lang === 'ru'
-            ? 'Снимки появятся здесь, как только их добавят в админке.'
-            : 'Photos will appear here once added in the CMS.'}
+          {tx('gallery_empty_all')}
         </section>
       ) : (
         <RevealList className="grid grid-cols-1 gap-4 px-5 pb-20 pt-10 sm:grid-cols-2 md:px-12 lg:grid-cols-3">

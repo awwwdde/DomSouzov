@@ -29,7 +29,7 @@ const PRIMARY_NAV = [
 ] as const;
 
 export default function Header() {
-  const { lang, setLang } = useSite();
+  const { lang, setLang, tx } = useSite();
   const { panelOpen, setPanelOpen, settings } = useVisionModeContext();
   const reduced = useReducedMotionActive();
   const socials = useSocials();
@@ -80,15 +80,15 @@ export default function Header() {
           <Link
             to="/"
             className="flex items-center gap-3 leading-none md:gap-4"
-            aria-label={lang === 'ru' ? 'Дом Союзов' : 'House of Unions'}
+            aria-label={tx('common_site_name')}
           >
             <img
               src="/logo-house.svg"
-              alt={lang === 'ru' ? 'Дом Союзов' : 'House of Unions'}
+              alt={tx('common_site_name')}
               className="h-11 w-auto md:h-14"
             />
             <span className="whitespace-nowrap font-heading text-xl font-bold uppercase leading-none tracking-[0.02em] text-ink md:text-3xl lg:text-4xl">
-              {lang === 'ru' ? 'Дом Союзов' : 'House of Unions'}
+              {tx('common_site_name')}
             </span>
           </Link>
 
@@ -133,7 +133,7 @@ export default function Header() {
               to="/events"
               className="hidden h-11 items-center justify-center rounded-full bg-accent px-5 text-[11px] font-bold uppercase tracking-[0.18em] text-paper transition hover:bg-accent-deep md:inline-flex"
             >
-              {lang === 'ru' ? 'Мероприятия' : 'Programme'}
+              {tx('common_header_events')}
             </Link>
             <button
               type="button"
@@ -198,14 +198,14 @@ export default function Header() {
                   onClick={() => handleNav('/events')}
                   className="mt-5 inline-flex items-center justify-center rounded-full bg-accent px-5 py-3 text-[12px] font-bold uppercase tracking-[0.18em] text-paper transition md:hidden"
                 >
-                  {lang === 'ru' ? 'Мероприятия' : 'Programme'}
+                  {tx('common_header_events')}
                 </button>
 
                 {/* Соцсети в меню — для экранов, где их нет в шапке. */}
                 {socials.length > 0 ? (
                   <div className="mt-6 flex items-center gap-2.5 lg:hidden">
                     <span className="mr-1 text-[10px] font-bold uppercase tracking-[0.22em] text-muted">
-                      {lang === 'ru' ? 'Соцсети' : 'Social'}
+                      {tx('common_header_social')}
                     </span>
                     {socials.map((s) => (
                       <a

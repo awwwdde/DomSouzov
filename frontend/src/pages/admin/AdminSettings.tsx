@@ -25,6 +25,7 @@ import {
   Shield,
   Tags,
   Trash2,
+  Type,
   Upload,
   Users,
   Video,
@@ -33,6 +34,15 @@ import {
 } from 'lucide-react';
 import { adminApi } from '../../api/client';
 import { ICON_NAMES, getLucideIcon } from '../../lib/lucideIcons';
+import { DEFAULT_RULES, DEFAULT_SECTIONS, sectionsToListItems } from '../../lib/audience';
+import { PAGE_TEXTS, TEXT_DEFAULTS as PAGE_TEXT_DEFAULTS } from '../../lib/pageTexts';
+import { CONSENT_BODY_EN, CONSENT_BODY_RU } from '../../lib/legalTexts';
+
+/** Значения, которыми заполняются пустые поля: надписи страниц и текст согласия. */
+const TEXT_DEFAULTS: Record<string, { ru: string; en: string }> = {
+  ...PAGE_TEXT_DEFAULTS,
+  consent_body: { ru: CONSENT_BODY_RU, en: CONSENT_BODY_EN },
+};
 
 /* ------------------------------------------------------------------ */
 /* Конфигурация: какие настройки относятся к каким страницам сайта.    */
@@ -50,6 +60,8 @@ type ListSubField = {
   bilingual?: boolean;
   /** 'image' → загрузка картинки; 'icon' → выбор иконки Lucide (строка-имя). */
   type?: 'text' | 'image' | 'icon';
+  /** Высота многострочного поля, по умолчанию 3. */
+  rows?: number;
 };
 
 type Field = {
@@ -68,6 +80,10 @@ type Field = {
   itemFields?: ListSubField[];
   /** Только для type === 'list': подпись «добавить новый элемент». */
   itemLabel?: string;
+  /** Только для type === 'list': текст, который показан на сайте, пока в админке
+   *  ничего не сохранено. Редактор открывается уже заполненным им — правится
+   *  то, что видно на сайте, а не пустой список. */
+  defaultValue?: string;
 };
 
 type PageSection = { title: string; fields: Field[] };
@@ -97,7 +113,7 @@ const heroPair = (titleKey: string): PageSection => ({
   ],
 });
 
-const PAGES: PageDef[] = [
+const BASE_PAGES: PageDef[] = [
   {
     id: 'home',
     label: 'Главная',
@@ -284,24 +300,52 @@ const PAGES: PageDef[] = [
   {
     id: 'audience',
     label: 'Зрителям',
-    description: 'Hero и заголовок FAQ.',
+    description: 'Заголовки, карточки и полный текст правил посещения.',
     group: 'Страницы',
     icon: Users,
     href: '/audience',
     sections: [
-      heroPair('audience_title'),
       {
-        title: 'Правила нахождения (карточки)',
+        title: 'Hero страницы',
         fields: [
+          { key: 'audience_title', label: 'Заголовок', type: 'text' },
+          { key: 'audience_lead', label: 'Подзаголовок', type: 'textarea', rows: 2, hint: 'Если пусто — подзаголовок не показывается.' },
+        ],
+      },
+      {
+        title: 'Коротко о главном (карточки)',
+        fields: [
+          { key: 'audience_cards_title', label: 'Заголовок блока', type: 'text', hint: 'По умолчанию — «Коротко о главном».' },
           {
             key: 'audience_items',
-            label: 'Правила',
+            label: 'Карточки',
             type: 'list',
-            itemLabel: 'Добавить правило',
+            itemLabel: 'Добавить карточку',
+            defaultValue: JSON.stringify(DEFAULT_RULES),
             itemFields: [
               { key: 'icon', label: 'Иконка', type: 'icon', bilingual: false },
               { key: 'title', label: 'Заголовок' },
               { key: 'desc', label: 'Описание', multiline: true },
+            ],
+          },
+        ],
+      },
+      {
+        title: 'Полные правила посещения',
+        fields: [
+          { key: 'audience_rules_title', label: 'Заголовок блока', type: 'text', hint: 'По умолчанию — «Полные правила посещения».' },
+          { key: 'audience_rules_lead', label: 'Текст под заголовком', type: 'textarea', rows: 2 },
+          {
+            key: 'audience_sections',
+            label: 'Разделы правил',
+            type: 'list',
+            itemLabel: 'Добавить раздел',
+            hint: 'Каждый раздел раскрывается на сайте по клику. Пункты — по одному на строку, номер в начале строки (например «2.1 Текст пункта»). Английский перевод — построчно в тех же строках. Если удалить все разделы, на сайте вернётся стандартный текст правил.',
+            defaultValue: JSON.stringify(sectionsToListItems(DEFAULT_SECTIONS)),
+            itemFields: [
+              { key: 'heading', label: 'Заголовок раздела' },
+              { key: 'items', label: 'Пункты (по одному на строку)', multiline: true, rows: 12 },
+              { key: 'note', label: 'Примечание в рамке (необязательно)', multiline: true },
             ],
           },
         ],
@@ -324,6 +368,15 @@ const PAGES: PageDef[] = [
         ],
       },
     ],
+  },
+  {
+    id: 'documents',
+    label: 'Нормативные документы',
+    description: 'Заголовки и подписи страницы. Сами документы — в разделе «Документы».',
+    group: 'Страницы',
+    icon: FileText,
+    href: '/documents',
+    sections: [],
   },
   {
     id: 'blog',
@@ -592,7 +645,32 @@ const PAGES: PageDef[] = [
       },
     ],
   },
+  {
+    id: 'common',
+    label: 'Общие надписи',
+    description: 'Шапка, кнопки билетов, cookie-баннер, страница 404, «хлебные крошки».',
+    group: 'Общее',
+    icon: Type,
+    href: '/',
+    sections: [],
+  },
 ];
+
+/** К каждой странице добавляется блок «Надписи на странице» — все заголовки,
+ *  кнопки и подписи из lib/pageTexts, которых ещё нет в разделах выше. */
+const PAGES: PageDef[] = BASE_PAGES.map((p) => {
+  const own = new Set(p.sections.flatMap((s) => s.fields.map((f) => f.key)));
+  const fields: Field[] = (PAGE_TEXTS[p.id] ?? [])
+    .filter((x) => !own.has(x.key))
+    .map((x) => ({
+      key: x.key,
+      label: x.label,
+      type: x.ru.length > 70 ? 'textarea' : 'text',
+      rows: x.ru.length > 70 ? 3 : undefined,
+    }));
+  if (!fields.length) return p;
+  return { ...p, sections: [...p.sections, { title: 'Надписи на странице', fields }] };
+});
 
 const PAGE_GROUPS: Array<{ name: string; ids: string[] }> = [
   { name: 'Страницы', ids: PAGES.filter((p) => p.group === 'Страницы').map((p) => p.id) },
@@ -626,21 +704,26 @@ export default function AdminSettings() {
       .finally(() => setLoading(false));
   }, []);
 
-  const getRow = (key: string): SettingRow =>
-    settings.find((s) => s.key === key) ?? { key, value_ru: '', value_en: '' };
+  /** Пока надпись в админке не задана, поле показывает текст, который сейчас
+   *  на сайте (lib/pageTexts), — правится видимое, а не пустое поле. */
+  const getRow = (key: string): SettingRow => {
+    const row = settings.find((s) => s.key === key);
+    const d = TEXT_DEFAULTS[key];
+    if (d && (!row || (!row.value_ru && !row.value_en))) return { key, value_ru: d.ru, value_en: d.en };
+    return row ?? { key, value_ru: '', value_en: '' };
+  };
 
   const updateRow = (key: string, field: 'value_ru' | 'value_en', value: string) => {
     setSettings((prev) => {
+      // Второй язык берём из того, что сейчас видно в поле (в т. ч. текст по умолчанию).
       const exists = prev.find((s) => s.key === key);
-      if (exists) return prev.map((s) => (s.key === key ? { ...s, [field]: value } : s));
-      return [
-        ...prev,
-        {
-          key,
-          value_ru: field === 'value_ru' ? value : '',
-          value_en: field === 'value_en' ? value : '',
-        },
-      ];
+      const d = TEXT_DEFAULTS[key];
+      const base =
+        d && (!exists || (!exists.value_ru && !exists.value_en))
+          ? { key, value_ru: d.ru, value_en: d.en }
+          : exists ?? { key, value_ru: '', value_en: '' };
+      if (exists) return prev.map((s) => (s.key === key ? { ...base, [field]: value } : s));
+      return [...prev, { ...base, [field]: value }];
     });
   };
 
@@ -845,7 +928,7 @@ function FieldEditor({
           {field.hint ? <span className="ml-2 text-xs font-normal text-muted">{field.hint}</span> : null}
         </div>
         <ListEditor
-          raw={row.value_ru}
+          raw={row.value_ru || field.defaultValue || ''}
           itemFields={field.itemFields}
           itemLabel={field.itemLabel ?? 'Добавить элемент'}
           onChange={(json) => onChange('value_ru', json)}
@@ -1215,7 +1298,7 @@ function ListEditor({
                             <textarea
                               value={bi[lng] ?? ''}
                               onChange={(e) => onChangeLang(lng, e.target.value)}
-                              rows={3}
+                              rows={sf.rows ?? 3}
                               className="w-full rounded-lg border border-line bg-white p-2 outline-none transition focus:border-ink"
                             />
                           ) : (

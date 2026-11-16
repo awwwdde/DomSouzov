@@ -12,6 +12,7 @@ from models import (
     Event,
     NewsArticle,
     BlogPost,
+    NormativeDocument,
     Hall,
     GalleryImage,
     Partner,
@@ -297,6 +298,41 @@ def _active_blog(db: Session) -> list:
         .order_by(BlogPost.sort_order, desc(BlogPost.created_at))
         .all()
     )
+
+
+def _document_out(d: NormativeDocument, full: bool = True) -> dict:
+    out = {
+        "slug": d.slug,
+        "type": {"ru": d.doc_type_ru or "", "en": d.doc_type_en or d.doc_type_ru or ""},
+        "title": {"ru": d.title_ru, "en": d.title_en or ""},
+        "description": {"ru": d.description_ru or "", "en": d.description_en or ""},
+        "file_url": d.file_url or None,
+        "has_html": bool((d.content_ru or "").strip()),
+        "date": d.doc_date or "",
+        "version": d.version or "",
+    }
+    if full:
+        out["content"] = {"ru": d.content_ru or "", "en": d.content_en or ""}
+    return out
+
+
+@router.get("/documents")
+def get_documents(db: Session = Depends(get_db)):
+    docs = (
+        db.query(NormativeDocument)
+        .filter(NormativeDocument.is_active == True)
+        .order_by(NormativeDocument.sort_order, NormativeDocument.id)
+        .all()
+    )
+    return [_document_out(d, full=False) for d in docs]
+
+
+@router.get("/documents/{slug}")
+def get_document(slug: str, db: Session = Depends(get_db)):
+    d = db.query(NormativeDocument).filter(NormativeDocument.slug == slug, NormativeDocument.is_active == True).first()
+    if not d:
+        raise HTTPException(404, "Not found")
+    return _document_out(d)
 
 
 @router.get("/blog")

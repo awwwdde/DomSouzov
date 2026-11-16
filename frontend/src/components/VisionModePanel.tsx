@@ -14,7 +14,7 @@ export default function VisionModePanel({
   embedded?: boolean;
   className?: string;
 }) {
-  const { lang } = useSite();
+  const { lang, tx } = useSite();
   const { settings, updateSettings, resetSettings, setPanelOpen } = useVisionModeContext();
 
   const t = (ru: string, en: string) => (lang === 'ru' ? ru : en);
@@ -33,7 +33,7 @@ export default function VisionModePanel({
     <div data-lenis-prevent className={`${cardClass} ${className}`} role="dialog" aria-modal={!embedded} aria-labelledby="vision-panel-title">
       <div className="mb-4 flex items-start justify-between gap-3">
         <h2 id="vision-panel-title" className="text-xs font-bold uppercase tracking-[0.18em] text-ink">
-          {t('Версия для слабовидящих', 'Vision accessibility')}
+          {tx('vision_title')}
         </h2>
         {!embedded ? (
           <button
@@ -54,19 +54,19 @@ export default function VisionModePanel({
           checked={settings.enabled}
           onChange={(e) => updateSettings({ enabled: e.target.checked })}
         />
-        <span className="text-sm font-semibold">{t('Включить версию', 'Enable mode')}</span>
+        <span className="text-sm font-semibold">{tx('vision_enable')}</span>
       </label>
 
       <div className="mb-5">
         <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-muted">
-          {t('Размер шрифта', 'Font size')}
+          {tx('vision_font')}
         </div>
         <div className="flex flex-wrap gap-2">
           {(
             [
-              ['normal', t('Обычный', 'Normal')],
-              ['large', t('Крупный', 'Large')],
-              ['xlarge', t('Очень крупный', 'Extra large')],
+              ['normal', tx('vision_font_normal')],
+              ['large', tx('vision_font_large')],
+              ['xlarge', tx('vision_font_xlarge')],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -83,15 +83,15 @@ export default function VisionModePanel({
 
       <div className="mb-5">
         <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-muted">
-          {t('Цветовая схема', 'Color scheme')}
+          {tx('vision_colors')}
         </div>
         <div className="grid gap-2">
           {(
             [
-              ['bw', t('Чёрный на белом', 'Black on white')],
-              ['wb', t('Белый на чёрном', 'White on black')],
-              ['bb', t('Чёрный на бежевом', 'Black on beige')],
-              ['by', t('Синий на белом', 'Blue on white')],
+              ['bw', tx('vision_bw')],
+              ['wb', tx('vision_wb')],
+              ['bb', tx('vision_bb')],
+              ['by', tx('vision_by')],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -108,7 +108,7 @@ export default function VisionModePanel({
 
       <div className="mb-5">
         <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-muted">
-          {t('Межстрочный интервал', 'Line spacing')}
+          {tx('vision_spacing')}
         </div>
         <div className="flex flex-wrap gap-2">
           <button
@@ -116,14 +116,14 @@ export default function VisionModePanel({
             className={btn(settings.lineSpacing === 'normal')}
             onClick={() => updateSettings({ enabled: true, lineSpacing: 'normal' })}
           >
-            {t('Стандарт', 'Standard')}
+            {tx('vision_spacing_std')}
           </button>
           <button
             type="button"
             className={btn(settings.lineSpacing === 'increased')}
             onClick={() => updateSettings({ enabled: true, lineSpacing: 'increased' })}
           >
-            {t('Увеличенный', 'Increased')}
+            {tx('vision_spacing_big')}
           </button>
         </div>
       </div>
@@ -135,7 +135,7 @@ export default function VisionModePanel({
           checked={settings.noImages}
           onChange={(e) => updateSettings({ enabled: true, noImages: e.target.checked })}
         />
-        <span className="text-sm">{t('Отключить изображения', 'Hide images')}</span>
+        <span className="text-sm">{tx('vision_no_images')}</span>
       </label>
 
       <label className="mb-6 flex cursor-pointer items-center gap-3">
@@ -145,7 +145,7 @@ export default function VisionModePanel({
           checked={settings.noAnimations}
           onChange={(e) => updateSettings({ enabled: true, noAnimations: e.target.checked })}
         />
-        <span className="text-sm">{t('Отключить анимации', 'Disable animations')}</span>
+        <span className="text-sm">{tx('vision_no_motion')}</span>
       </label>
 
       <button
@@ -153,7 +153,7 @@ export default function VisionModePanel({
         className="w-full border border-line bg-paper py-3 text-xs font-bold uppercase tracking-[0.14em] text-ink transition hover:border-ink/40"
         onClick={resetSettings}
       >
-        {t('Сбросить настройки', 'Reset settings')}
+        {tx('vision_reset')}
       </button>
     </div>
   );

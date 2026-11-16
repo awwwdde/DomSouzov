@@ -35,6 +35,7 @@ const DEFAULT_NAV: Array<{ column: { ru: string; en: string }; label: { ru: stri
   { column: { ru: 'Гостям', en: 'Guests' }, label: { ru: 'Организаторам', en: 'For organizers' }, link: '/organizers' },
   { column: { ru: 'Гостям', en: 'Guests' }, label: { ru: 'Зрителям', en: 'For visitors' }, link: '/audience' },
   { column: { ru: 'Информация', en: 'Information' }, label: { ru: 'Контакты', en: 'Contacts' }, link: '/contacts' },
+  { column: { ru: 'Информация', en: 'Information' }, label: { ru: 'Нормативные документы', en: 'Regulatory documents' }, link: '/documents' },
 ];
 
 const DEFAULT_TILES = [
@@ -80,7 +81,7 @@ function NavLink({ to, className, children }: { to: string; className?: string; 
 }
 
 export default function Footer() {
-  const { lang, t, list, pickItem } = useSite();
+  const { lang, t, list, pickItem, tx } = useSite();
   const reduced = useReducedMotionActive();
   const year = new Date().getFullYear();
   const phones = usePhones();
@@ -107,7 +108,7 @@ export default function Footer() {
   /* Соцсети — общий источник с шапкой (см. lib/socials). */
   const socials = useSocials();
 
-  const brandTitle = t('footer_brand_title') || (ru ? 'Дом Союзов' : 'House of Unions');
+  const brandTitle = tx('footer_brand_title');
 
   // Логотип УДП внизу подвала: сам файл, подпись и необязательная ссылка.
   const udpLogo = t('footer_udp_logo');
@@ -137,7 +138,7 @@ export default function Footer() {
                 {brandTitle}
               </span>
               <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-paper/55">
-                {t('footer_brand_subtitle') || (ru ? 'Большая Дмитровка, дом 1' : 'Bolshaya Dmitrovka 1')}
+                {tx('footer_brand_subtitle')}
               </span>
             </div>
           </Link>
@@ -176,7 +177,7 @@ export default function Footer() {
         <div className="grid gap-10 border-b border-paper/10 py-10 md:grid-cols-12 md:gap-10 md:py-12">
           <div className="md:col-span-5 space-y-2 text-[13px] leading-relaxed">
             <div className="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-paper/55">
-              {t('footer_heading_address') || (ru ? 'Адрес' : 'Address')}
+              {tx('footer_heading_address')}
             </div>
             <address className="not-italic text-paper/85">
               {t('address_ru') || (ru ? 'Большая Дмитровка, дом 1, Москва' : 'Bolshaya Dmitrovka 1, Moscow')}
@@ -188,7 +189,7 @@ export default function Footer() {
           </div>
           <div className="md:col-span-4 space-y-2 text-[13px] leading-relaxed">
             <div className="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-paper/55">
-              {t('footer_heading_contact') || (ru ? 'Связь' : 'Contact')}
+              {tx('footer_heading_contact')}
             </div>
             {phones.map((p) => (
               <a
@@ -214,7 +215,7 @@ export default function Footer() {
           </div>
           <div className="md:col-span-3 space-y-2 text-[13px] leading-relaxed">
             <div className="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-paper/55">
-              {t('footer_heading_social') || (ru ? 'Соцсети' : 'Social')}
+              {tx('footer_heading_social')}
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-2 text-[12px] uppercase tracking-[0.18em]">
               {socials.length > 0 ? (
@@ -231,7 +232,7 @@ export default function Footer() {
                   </a>
                 ))
               ) : (
-                <span className="text-paper/45">{ru ? 'Скоро' : 'Soon'}</span>
+                <span className="text-paper/45">{tx('footer_soon')}</span>
               )}
             </div>
           </div>
@@ -286,11 +287,14 @@ export default function Footer() {
               реквизиты слева (без uppercase и разрядки): так обе боковые
               колонки читаются как один блок информации. */}
           <div className="flex flex-col items-start gap-1 md:items-end">
+            <Link to="/documents" className="transition hover:underline hover:underline-offset-4">
+              {tx('footer_link_documents')}
+            </Link>
             <Link to="/privacy-policy" className="transition hover:underline hover:underline-offset-4">
-              {t('footer_link_privacy') || (ru ? 'Политика конфиденциальности' : 'Privacy')}
+              {tx('footer_link_privacy')}
             </Link>
             <Link to="/personal-data-consent" className="transition hover:underline hover:underline-offset-4">
-              {t('footer_link_consent') || (ru ? 'Согласие на обработку ПД' : 'Personal data consent')}
+              {tx('footer_link_consent')}
             </Link>
             {/* Отзыв согласия: стираем выбор и перезагружаем страницу, чтобы
                 выгрузить уже поднятые счётчики. Баннер спросит заново. */}
@@ -302,7 +306,7 @@ export default function Footer() {
               }}
               className="text-left transition hover:underline hover:underline-offset-4 md:text-right"
             >
-              {t('footer_link_cookie') || (ru ? 'Настройки cookie' : 'Cookie settings')}
+              {tx('footer_link_cookie')}
             </button>
           </div>
         </div>

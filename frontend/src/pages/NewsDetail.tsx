@@ -22,7 +22,7 @@ function mediaUrl(path: string) {
 
 export default function NewsDetail() {
   const { id } = useParams<{ id: string }>();
-  const { lang, content, t } = useSite();
+  const { lang, content, t, tx } = useSite();
   const [article, setArticle] = useState<NewsArticle | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
@@ -56,7 +56,7 @@ export default function NewsDetail() {
   if (!article) {
     return (
       <div className="px-5 pt-28 text-sm text-muted md:px-12 md:pt-32">
-        {lang === 'ru' ? 'Загрузка...' : 'Loading...'}
+        {tx('common_loading')}
       </div>
     );
   }
@@ -74,9 +74,7 @@ export default function NewsDetail() {
   })();
 
   // Подпись под фотографиями новости — в самом низу, после последнего фото/видео.
-  const photoCredit = t('news_photo_credit') || (lang === 'ru'
-    ? 'Фотографии и Видеоматериалы Дома Союзов'
-    : 'Photos and videos: House of Unions');
+  const photoCredit = tx('news_photo_credit');
 
   const seoDesc = excerpt || firstTextBlock(contentBlocks).slice(0, 200) || l(article.title);
   const seoImage = article.image ? mediaUrl(article.image) : undefined;
@@ -124,8 +122,8 @@ export default function NewsDetail() {
             '@context': 'https://schema.org',
             '@type': 'BreadcrumbList',
             itemListElement: [
-              { '@type': 'ListItem', position: 1, name: lang === 'ru' ? 'Главная' : 'Home', item: SITE_URL },
-              { '@type': 'ListItem', position: 2, name: lang === 'ru' ? 'Архив мероприятий' : 'Events archive', item: `${SITE_URL}/news` },
+              { '@type': 'ListItem', position: 1, name: tx('common_crumb_home'), item: SITE_URL },
+              { '@type': 'ListItem', position: 2, name: tx('news_title'), item: `${SITE_URL}/news` },
               { '@type': 'ListItem', position: 3, name: l(article.title), item: `${SITE_URL}/news/${article.id}` },
             ],
           },
@@ -137,9 +135,9 @@ export default function NewsDetail() {
         <div className="mx-auto flex max-w-[1600px] flex-col gap-6 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0 flex-1">
             <PageKicker>
-              <Link to="/">{lang === 'ru' ? 'Главная' : 'Home'}</Link>
+              <Link to="/">{tx('common_crumb_home')}</Link>
               {' · '}
-              <Link to="/news">{lang === 'ru' ? 'Новости' : 'News'}</Link>
+              <Link to="/news">{tx('news_title')}</Link>
               {' · '}
               <span>{l(article.tag)}</span>
             </PageKicker>
@@ -149,7 +147,7 @@ export default function NewsDetail() {
           </div>
           <div className="shrink-0 text-right">
             <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted">
-              {lang === 'ru' ? 'Дата' : 'Date'}
+              {tx('news_label_date')}
             </div>
             <div className="mt-2 font-heading text-[clamp(22px,3vw,36px)] font-bold tabular-nums text-ink">{dayHeader}</div>
           </div>
@@ -260,15 +258,15 @@ export default function NewsDetail() {
           <aside className="flex flex-col gap-6 border-t border-line pt-8">
             <dl className="grid gap-4 text-sm">
               <div>
-                <dt className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted">{lang === 'ru' ? 'Дата' : 'Date'}</dt>
+                <dt className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted">{tx('news_label_date')}</dt>
                 <dd className="mt-1 text-ink-soft">{formatNewsLongDate(article, lang) || dayHeader}</dd>
               </div>
               <div>
-                <dt className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted">{lang === 'ru' ? 'Рубрика' : 'Category'}</dt>
+                <dt className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted">{tx('news_label_category')}</dt>
                 <dd className="mt-1 text-ink-soft">{l(article.tag)}</dd>
               </div>
             </dl>
-            <ActionButton to="/news" text={lang === 'ru' ? 'Все новости' : 'All news'} />
+            <ActionButton to="/news" text={tx('news_all')} />
           </aside>
         </div>
       </section>
@@ -278,7 +276,7 @@ export default function NewsDetail() {
         <section className="border-t border-line bg-paper px-5 py-16 md:px-12">
           <div className="mx-auto max-w-[1600px]">
             <h2 className="mb-10 font-heading text-[clamp(28px,4vw,56px)] font-bold uppercase leading-[0.95] tracking-[0.02em] text-ink">
-              {lang === 'ru' ? 'Ещё новости' : 'More news'}
+              {tx('news_more')}
             </h2>
             <div className="grid gap-10 md:grid-cols-3 md:gap-8">
               {related.map((nw) => (

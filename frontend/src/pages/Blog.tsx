@@ -54,11 +54,12 @@ function MediaBadge({ post, lang }: { post: BlogPost; lang: Lang }) {
 }
 
 function MetaRow({ post, lang }: { post: BlogPost; lang: Lang }) {
+  const { tx } = useSite();
   const tag = post.tag[lang] || post.tag.ru;
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-ink pb-3">
       <span className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-ink-soft">
-        {tag || (lang === 'ru' ? 'Блог' : 'Blog')}
+        {tag || tx('blog_title')}
       </span>
       <time
         className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] tabular-nums text-ink-soft"
@@ -110,6 +111,7 @@ export function BlogCard({ post, lang }: { post: BlogPost; lang: Lang }) {
 }
 
 function FeaturedCard({ post, lang }: { post: BlogPost; lang: Lang }) {
+  const { tx } = useSite();
   const reduced = useReducedMotionActive();
   const title = post.title[lang] || post.title.ru;
   const excerpt = post.excerpt[lang] || post.excerpt.ru;
@@ -138,7 +140,7 @@ function FeaturedCard({ post, lang }: { post: BlogPost; lang: Lang }) {
         </h2>
         {excerpt ? <p className="mt-5 line-clamp-5 text-base leading-7 text-ink-soft">{excerpt}</p> : null}
         <span className="mt-8 inline-flex items-center gap-2 self-start border-b border-ink pb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-ink">
-          {lang === 'ru' ? 'Читать' : 'Read'} →
+          {tx('blog_read')} →
         </span>
       </div>
     </Link>
@@ -146,12 +148,10 @@ function FeaturedCard({ post, lang }: { post: BlogPost; lang: Lang }) {
 }
 
 export default function Blog() {
-  const { lang, content, t: tr, loading } = useSite();
+  const { lang, content, t: tr, loading, tx } = useSite();
   const posts = content?.blog ?? [];
-  const heroTitle = tr('blog_title') || (lang === 'ru' ? 'Блог' : 'Blog');
-  const heroLead = tr('blog_lead') || (lang === 'ru'
-    ? 'Истории Дома Союзов: закулисье, люди, архитектура — в текстах, фотографиях и видео.'
-    : 'Stories of the House of Unions: backstage, people and architecture in words, photos and video.');
+  const heroTitle = tx('blog_title');
+  const heroLead = tx('blog_lead');
 
   const [featured, ...rest] = posts;
 
@@ -165,7 +165,7 @@ export default function Blog() {
         keywords={['блог', 'истории', 'фото', 'видео', 'Дом Союзов']}
       />
       <RevealSection className="border-b border-line bg-paper px-5 pb-14 pt-28 md:px-12 md:pb-16 md:pt-32">
-        <PageKicker>{lang === 'ru' ? 'Главная · Блог' : 'Home · Blog'}</PageKicker>
+        <PageKicker>{tx('blog_kicker')}</PageKicker>
         <h1 className="font-heading text-[clamp(52px,9vw,140px)] font-bold uppercase leading-[0.86] tracking-[0.04em] text-ink">
           {heroTitle}
         </h1>
@@ -177,7 +177,7 @@ export default function Blog() {
           <SkeletonCards count={3} />
         ) : !featured ? (
           <p className="py-16 text-center text-sm text-muted">
-            {lang === 'ru' ? 'Записей пока нет.' : 'No posts yet.'}
+            {tx('blog_empty')}
           </p>
         ) : (
           <>

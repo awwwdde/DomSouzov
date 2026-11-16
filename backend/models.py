@@ -183,6 +183,30 @@ class BlogPost(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
+class NormativeDocument(Base):
+    """Нормативный документ (раздел «Нормативные документы»): PDF и/или
+    HTML-версия текста. Журнал изменений — для внутреннего учёта."""
+    __tablename__ = "normative_documents"
+    id = Column(Integer, primary_key=True)
+    slug = Column(String, unique=True, nullable=False)   # адрес /documents/{slug}
+    doc_type_ru = Column(String, nullable=True)          # вид: «Соглашение», «Порядок»…
+    doc_type_en = Column(String, nullable=True)
+    title_ru = Column(String, nullable=False)
+    title_en = Column(String, nullable=True)
+    description_ru = Column(Text, nullable=True)         # что регулирует, 1–2 предложения
+    description_en = Column(Text, nullable=True)
+    content_ru = Column(Text, nullable=True)             # HTML-версия (построчный текст)
+    content_en = Column(Text, nullable=True)
+    file_url = Column(String, nullable=True)             # PDF
+    doc_date = Column(String, nullable=True)             # дата публикации/обновления «ДД.ММ.ГГГГ»
+    version = Column(String, nullable=True)
+    # JSON-массив [{date, version, note}] — журнал изменений, на сайте не показывается.
+    changelog = Column(Text, nullable=True)
+    is_active = Column(Boolean, default=True)
+    sort_order = Column(Integer, default=0)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
 class Hall(Base):
     __tablename__ = "halls"
     id = Column(Integer, primary_key=True)

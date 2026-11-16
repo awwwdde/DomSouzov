@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 import { SiteContent, Lang } from '../types';
 import { getContent } from '../api/client';
 import { filterUpcomingEvents } from '../lib/eventDates';
+import { TEXT_DEFAULTS } from '../lib/pageTexts';
 
 interface SiteContextValue {
   content: SiteContent | null;
@@ -12,6 +13,9 @@ interface SiteContextValue {
    *  Нужно там, где у компонента есть свой англоязычный фолбэк —
    *  иначе при пустом EN-переводе на странице протекал бы русский текст. */
   tStrict: (key: string) => string;
+  /** Надпись на странице: значение из админки для текущего языка, а если
+   *  там пусто — текст по умолчанию из lib/pageTexts. */
+  tx: (key: string) => string;
   /** Возвращает массив элементов, сохранённых ListEditor в админке.
    *  Каждое подполе либо строка, либо `{ru, en}`. Помощник `pickItem`
    *  достаёт значение для текущего языка.                              */
@@ -84,6 +88,13 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     return entry[lang] || '';
   };
 
+  const tx = (key: string): string => {
+    const own = tStrict(key);
+    if (own) return own;
+    const d = TEXT_DEFAULTS[key];
+    return d ? d[lang] || d.ru : '';
+  };
+
   const list = <T,>(key: string, fallback: T[]): T[] => {
     if (!content) return fallback;
     const raw = content.settings[key]?.ru;
@@ -109,7 +120,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <SiteContext.Provider value={{ content, lang, setLang, t, tStrict, list, pickItem, loading, error, refresh: load }}>
+    <SiteContext.Provider value={{ content, lang, setLang, t, tStrict, tx, list, pickItem, loading, error, refresh: load }}>
       {children}
     </SiteContext.Provider>
   );

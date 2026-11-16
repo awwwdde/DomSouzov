@@ -89,6 +89,21 @@ export interface BlogPost {
   full?: boolean;
 }
 
+/** Нормативный документ: PDF и/или текстовая (HTML) версия на сайте. */
+export interface NormativeDoc {
+  slug: string;
+  type: BilingualString;
+  title: BilingualString;
+  description: BilingualString;
+  file_url: string | null;
+  has_html: boolean;
+  /** Дата публикации/обновления «ДД.ММ.ГГГГ». */
+  date: string;
+  version: string;
+  /** Только в /api/documents/{slug}. */
+  content?: BilingualString;
+}
+
 export interface HallFeature {
   title: BilingualString;
   text: BilingualString;

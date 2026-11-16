@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { SiteContent, Event, NewsArticle, BlogPost, Hall, GalleryImage, ReviewsResponse } from '../types';
+import { SiteContent, Event, NewsArticle, BlogPost, NormativeDoc, Hall, GalleryImage, ReviewsResponse } from '../types';
 
 const api = axios.create({ baseURL: '/api' });
 
@@ -46,6 +46,12 @@ export const getNewsItem = (id: number): Promise<NewsArticle> =>
 
 export const getBlogPost = (id: number): Promise<BlogPost> =>
   api.get(`/blog/${id}`).then((r) => r.data);
+
+export const getDocuments = (): Promise<NormativeDoc[]> =>
+  api.get('/documents').then((r) => r.data);
+
+export const getDocument = (slug: string): Promise<NormativeDoc> =>
+  api.get(`/documents/${encodeURIComponent(slug)}`).then((r) => r.data);
 
 export const getHalls = (): Promise<Hall[]> =>
   api.get('/halls').then((r) => r.data);
@@ -120,6 +126,11 @@ export const adminApi = {
   createBlog: (data: unknown) => api.post('/admin/blog', data).then((r) => r.data),
   updateBlog: (id: number, data: unknown) => api.put(`/admin/blog/${id}`, data).then((r) => r.data),
   deleteBlog: (id: number) => api.delete(`/admin/blog/${id}`).then((r) => r.data),
+  // Normative documents
+  getDocuments: () => api.get('/admin/documents').then((r) => r.data),
+  createDocument: (data: unknown) => api.post('/admin/documents', data).then((r) => r.data),
+  updateDocument: (id: number, data: unknown) => api.put(`/admin/documents/${id}`, data).then((r) => r.data),
+  deleteDocument: (id: number) => api.delete(`/admin/documents/${id}`).then((r) => r.data),
 
   // Halls
   getHalls: () => api.get('/admin/halls').then((r) => r.data),

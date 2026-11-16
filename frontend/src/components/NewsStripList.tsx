@@ -1,3 +1,4 @@
+import { useSite } from '../context/SiteContext';
 import { Link } from 'react-router-dom';
 import type { NewsArticle } from '../types';
 import { useReducedMotionActive } from '../lib/motion';
@@ -86,10 +87,11 @@ export default function NewsStripList({
   lang: 'ru' | 'en';
   getDayMonth: (a: NewsArticle) => string;
 }) {
+  const { tx } = useSite();
   if (!articles.length) {
     return (
       <p className="border-t border-line py-10 text-center text-sm text-muted">
-        {lang === 'ru' ? 'Материалов пока нет.' : 'No stories yet.'}
+        {tx('news_empty')}
       </p>
     );
   }

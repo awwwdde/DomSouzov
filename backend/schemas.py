@@ -150,6 +150,40 @@ class NewsOut(NewsBase):
         from_attributes = True
 
 
+# Normative documents
+class DocumentBase(BaseModel):
+    slug: str
+    doc_type_ru: Optional[str] = None
+    doc_type_en: Optional[str] = None
+    title_ru: str
+    title_en: Optional[str] = None
+    description_ru: Optional[str] = None
+    description_en: Optional[str] = None
+    content_ru: Optional[str] = None
+    content_en: Optional[str] = None
+    file_url: Optional[str] = None
+    doc_date: Optional[str] = None
+    version: Optional[str] = None
+    changelog: Optional[str] = None
+    is_active: bool = True
+    sort_order: int = 0
+
+
+class DocumentCreate(DocumentBase):
+    pass
+
+
+class DocumentUpdate(DocumentBase):
+    pass
+
+
+class DocumentOut(DocumentBase):
+    id: int
+
+    class Config:
+        from_attributes = True
+
+
 # Blog
 class BlogBase(BaseModel):
     tag_ru: Optional[str] = None

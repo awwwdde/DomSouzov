@@ -16,7 +16,7 @@ import { BlogCard, blogCover, formatBlogDate } from './Blog';
 
 export default function BlogDetail() {
   const { id } = useParams<{ id: string }>();
-  const { lang, content } = useSite();
+  const { lang, content, tx } = useSite();
   const [post, setPost] = useState<BlogPost | null>(null);
   const [missing, setMissing] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -57,8 +57,8 @@ export default function BlogDetail() {
     return (
       <div className="px-5 pt-28 text-sm text-muted md:px-12 md:pt-32">
         {missing
-          ? lang === 'ru' ? 'Запись не найдена.' : 'Post not found.'
-          : lang === 'ru' ? 'Загрузка...' : 'Loading...'}
+          ? tx('blog_not_found')
+          : tx('common_loading')}
       </div>
     );
   }
@@ -119,8 +119,8 @@ export default function BlogDetail() {
             '@context': 'https://schema.org',
             '@type': 'BreadcrumbList',
             itemListElement: [
-              { '@type': 'ListItem', position: 1, name: lang === 'ru' ? 'Главная' : 'Home', item: SITE_URL },
-              { '@type': 'ListItem', position: 2, name: lang === 'ru' ? 'Блог' : 'Blog', item: `${SITE_URL}/blog` },
+              { '@type': 'ListItem', position: 1, name: tx('common_crumb_home'), item: SITE_URL },
+              { '@type': 'ListItem', position: 2, name: tx('blog_title'), item: `${SITE_URL}/blog` },
               { '@type': 'ListItem', position: 3, name: l(post.title), item: `${SITE_URL}/blog/${post.id}` },
             ],
           },
@@ -130,9 +130,9 @@ export default function BlogDetail() {
       <header className="border-b border-line bg-paper pb-10 pt-28 md:pb-14 md:pt-32">
         <div className="mx-auto w-full max-w-[1600px] px-5 md:px-12">
           <PageKicker>
-            <Link to="/">{lang === 'ru' ? 'Главная' : 'Home'}</Link>
+            <Link to="/">{tx('common_crumb_home')}</Link>
             {' · '}
-            <Link to="/blog">{lang === 'ru' ? 'Блог' : 'Blog'}</Link>
+            <Link to="/blog">{tx('blog_title')}</Link>
             {tag ? (
               <>
                 {' · '}
@@ -200,7 +200,7 @@ export default function BlogDetail() {
       {galleryMedia.length > 0 ? (
         <section className="border-t border-line bg-paper py-14 md:py-20">
           <div className="mx-auto w-full max-w-[1600px] px-5 md:px-12">
-            <PageKicker>{lang === 'ru' ? 'Фото и видео' : 'Photos & video'}</PageKicker>
+            <PageKicker>{tx('blog_media')}</PageKicker>
             <div className="mt-8 columns-1 gap-5 sm:columns-2 lg:columns-3 [&>*]:mb-5">
               {galleryMedia.map((m, i) => {
                 if (m.type === 'image') {
@@ -249,7 +249,7 @@ export default function BlogDetail() {
                     rel="noopener noreferrer"
                     className="flex aspect-video w-full break-inside-avoid items-center justify-center border border-line bg-paper-soft text-[11px] font-bold uppercase tracking-[0.16em] text-ink transition hover:border-ink"
                   >
-                    {lang === 'ru' ? 'Смотреть видео ↗' : 'Watch video ↗'}
+                    {tx('blog_watch')}
                   </a>
                 );
               })}
@@ -259,14 +259,14 @@ export default function BlogDetail() {
       ) : null}
 
       <div className="mx-auto flex w-full max-w-[1600px] px-5 pb-14 md:px-12">
-        <ActionButton to="/blog" text={lang === 'ru' ? 'Все записи' : 'All posts'} />
+        <ActionButton to="/blog" text={tx('blog_all')} />
       </div>
 
       {more.length > 0 ? (
         <section className="border-t border-line bg-paper py-16">
           <div className="mx-auto w-full max-w-[1600px] px-5 md:px-12">
             <h2 className="mb-10 font-heading text-[clamp(28px,4vw,56px)] font-bold uppercase leading-[0.95] tracking-[0.02em] text-ink">
-              {lang === 'ru' ? 'Ещё в блоге' : 'More from the blog'}
+              {tx('blog_more')}
             </h2>
             <div className="grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
               {more.map((p) => (

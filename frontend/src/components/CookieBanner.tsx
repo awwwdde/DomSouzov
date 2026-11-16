@@ -4,7 +4,7 @@ import { useSite } from '../context/SiteContext';
 import { readConsent, saveConsent, onConsentChange } from '../lib/consent';
 
 export default function CookieBanner() {
-  const { lang } = useSite();
+  const { lang, tx } = useSite();
   const [visible, setVisible] = useState(false);
   const [configuring, setConfiguring] = useState(false);
   const [analytics, setAnalytics] = useState(false);
@@ -45,11 +45,9 @@ export default function CookieBanner() {
       <div className="mx-auto flex max-w-[1600px] flex-col gap-4">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <p className="max-w-3xl text-sm leading-6 text-paper/85">
-            {lang === 'ru'
-              ? 'Используем cookies для работы сайта и аналитики.'
-              : 'We use cookies for site functionality and analytics.'}{' '}
+            {tx('cookie_text')}{' '}
             <Link to="/privacy-policy" className="font-semibold underline underline-offset-4 text-paper hover:underline hover:underline-offset-4">
-              {lang === 'ru' ? 'Политика конфиденциальности' : 'Privacy policy'}
+              {tx('cookie_privacy')}
             </Link>
           </p>
           <div className="flex shrink-0 flex-wrap gap-2">
@@ -59,14 +57,14 @@ export default function CookieBanner() {
               onClick={() => setConfiguring((v) => !v)}
               aria-expanded={configuring}
             >
-              {lang === 'ru' ? 'Настроить' : 'Customise'}
+              {tx('cookie_customize')}
             </button>
             <button
               type="button"
               className="inline-flex min-h-11 items-center justify-center bg-paper px-6 py-3 text-[11px] font-bold uppercase tracking-[0.16em] text-ink transition hover:bg-paper/90"
               onClick={acceptAll}
             >
-              {lang === 'ru' ? 'Принять все' : 'Accept all'}
+              {tx('cookie_accept')}
             </button>
           </div>
         </div>
@@ -80,12 +78,10 @@ export default function CookieBanner() {
                 <input type="checkbox" checked disabled className="mt-0.5 h-4 w-4 accent-accent" />
                 <span>
                   <span className="block text-[13px] font-bold uppercase tracking-[0.1em] text-paper">
-                    {lang === 'ru' ? 'Обязательные' : 'Essential'}
+                    {tx('cookie_essential')}
                   </span>
                   <span className="mt-1 block text-[12px] leading-5 text-paper/70">
-                    {lang === 'ru'
-                      ? 'Нужны для работы сайта — отключить нельзя.'
-                      : 'Required for the site to work — cannot be disabled.'}
+                    {tx('cookie_essential_desc')}
                   </span>
                 </span>
               </label>
@@ -100,21 +96,17 @@ export default function CookieBanner() {
                 />
                 <span>
                   <span className="block text-[13px] font-bold uppercase tracking-[0.1em] text-paper">
-                    {lang === 'ru' ? 'Аналитика' : 'Analytics'}
+                    {tx('cookie_analytics')}
                   </span>
                   <span className="mt-1 block text-[12px] leading-5 text-paper/70">
-                    {lang === 'ru'
-                      ? 'Помогает понять, как посетители пользуются сайтом.'
-                      : 'Helps us understand how visitors use the site.'}
+                    {tx('cookie_analytics_desc')}
                   </span>
                 </span>
               </label>
             </div>
 
             <p className="text-[12px] leading-5 text-paper/60">
-              {lang === 'ru'
-                ? 'Если не выбрать ни одной галочки, то вы отказываетесь давать данные — будут использованы только обязательные cookies.'
-                : 'If you do not tick any box, you decline to share data — only essential cookies will be used.'}
+              {tx('cookie_note')}
             </p>
 
             <div>
@@ -123,7 +115,7 @@ export default function CookieBanner() {
                 className="inline-flex min-h-11 items-center justify-center bg-accent px-6 py-3 text-[11px] font-bold uppercase tracking-[0.16em] text-paper transition hover:bg-accent-deep"
                 onClick={saveChoice}
               >
-                {lang === 'ru' ? 'Сохранить выбор' : 'Save choice'}
+                {tx('cookie_save')}
               </button>
             </div>
           </div>

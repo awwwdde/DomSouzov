@@ -90,6 +90,25 @@ DEFAULT_TAGS = [
 ]
 
 
+def seed_default_documents() -> None:
+    """Создаёт стартовые нормативные документы, если раздел ещё пуст."""
+    from models import NormativeDocument
+    from default_documents import DEFAULT_DOCUMENTS, FIRST_DATE
+
+    db = SessionLocal()
+    try:
+        if db.query(NormativeDocument).first():
+            return
+        log = json.dumps([{"date": FIRST_DATE, "version": "1.0", "note": "Первая редакция"}], ensure_ascii=False)
+        for d in DEFAULT_DOCUMENTS:
+            db.add(NormativeDocument(**d, doc_date=FIRST_DATE, version="1.0", changelog=log, is_active=True))
+        db.commit()
+    except Exception:
+        db.rollback()
+    finally:
+        db.close()
+
+
 def seed_default_tags() -> None:
     """Создаёт список тегов, если его ещё нет (существующий не трогаем —
     даже пустой: значит, админ сам всё удалил)."""

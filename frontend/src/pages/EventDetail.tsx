@@ -21,7 +21,7 @@ function mediaUrl(path: string) {
 
 export default function EventDetail() {
   const { id } = useParams<{ id: string }>();
-  const { lang, content } = useSite();
+  const { lang, content, tx } = useSite();
   const [event, setEvent] = useState<Event | null>(null);
 
   useEffect(() => {
@@ -43,7 +43,7 @@ export default function EventDetail() {
   if (!event) {
     return (
       <div className="px-5 pt-28 text-sm text-muted md:px-12 md:pt-32">
-        {lang === 'ru' ? 'Загрузка...' : 'Loading...'}
+        {tx('common_loading')}
       </div>
     );
   }
@@ -123,8 +123,8 @@ export default function EventDetail() {
             '@context': 'https://schema.org',
             '@type': 'BreadcrumbList',
             itemListElement: [
-              { '@type': 'ListItem', position: 1, name: lang === 'ru' ? 'Главная' : 'Home', item: SITE_URL },
-              { '@type': 'ListItem', position: 2, name: lang === 'ru' ? 'Афиша' : 'Programme', item: `${SITE_URL}/events` },
+              { '@type': 'ListItem', position: 1, name: tx('common_crumb_home'), item: SITE_URL },
+              { '@type': 'ListItem', position: 2, name: tx('events_title'), item: `${SITE_URL}/events` },
               { '@type': 'ListItem', position: 3, name: l(event.title), item: `${SITE_URL}/events/${event.id}` },
             ],
           },
@@ -138,9 +138,9 @@ export default function EventDetail() {
         <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6 px-5 md:flex-row md:items-start md:justify-between md:px-12">
           <div className="min-w-0 flex-1">
             <PageKicker>
-              <Link to="/">{lang === 'ru' ? 'Главная' : 'Home'}</Link>
+              <Link to="/">{tx('common_crumb_home')}</Link>
               {' · '}
-              <Link to="/events">{lang === 'ru' ? 'Афиша' : 'Programme'}</Link>
+              <Link to="/events">{tx('events_title')}</Link>
               {' · '}
               <span>{l(event.tag)}</span>
             </PageKicker>
@@ -150,7 +150,7 @@ export default function EventDetail() {
           </div>
           <div className="shrink-0 text-right">
             <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted">
-              {lang === 'ru' ? 'Дата' : 'Date'}
+              {tx('event_label_date')}
             </div>
             <div className="mt-2 font-heading text-[clamp(22px,3vw,36px)] font-bold tabular-nums text-ink">{dayHeader}</div>
           </div>
@@ -180,8 +180,8 @@ export default function EventDetail() {
             <div>
               <dt className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted">
                 {event.dates && event.dates.length > 1
-                  ? lang === 'ru' ? 'Расписание сеансов' : 'Schedule'
-                  : lang === 'ru' ? 'Когда' : 'When'}
+                  ? tx('event_label_schedule')
+                  : tx('event_label_when')}
               </dt>
               {event.dates && event.dates.length > 1 ? (
                 (() => {
@@ -258,20 +258,20 @@ export default function EventDetail() {
             </div>
             <div>
               <dt className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted">
-                {lang === 'ru' ? 'Зал' : 'Hall'}
+                {tx('event_label_hall')}
               </dt>
               <dd className="mt-1 text-ink-soft">{l(event.hall)}</dd>
             </div>
             <div>
               <dt className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted">
-                {lang === 'ru' ? 'Категория' : 'Category'}
+                {tx('event_label_category')}
               </dt>
               <dd className="mt-1 text-ink-soft">{eventTagList(event).map((x) => l(x)).join(' · ')}</dd>
             </div>
             {event.age_rating ? (
               <div>
                 <dt className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted">
-                  {lang === 'ru' ? 'Возраст' : 'Age'}
+                  {tx('event_label_age')}
                 </dt>
                 <dd className="mt-1 text-ink-soft">{event.age_rating}</dd>
               </div>
@@ -282,9 +282,9 @@ export default function EventDetail() {
             lang={lang}
             className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-6 py-3 text-[11px] font-bold uppercase tracking-[0.16em] text-paper transition hover:bg-accent-deep"
           >
-            {lang === 'ru' ? 'Купить билет' : 'Buy tickets'} →
+            {tx('common_buy_ticket')} →
           </TicketButton>
-          <ActionButton to="/events" text={lang === 'ru' ? 'Вся афиша' : 'Full programme'} className="w-full" />
+          <ActionButton to="/events" text={tx('event_all')} className="w-full" />
         </aside>
       </section>
 
@@ -292,7 +292,7 @@ export default function EventDetail() {
       {descBlocks.length > 0 ? (
         <section className="border-t border-line py-14 md:py-20">
           <div className="mx-auto w-full max-w-[1600px] px-5 md:px-12">
-            <PageKicker>{lang === 'ru' ? 'О программе' : 'About the programme'}</PageKicker>
+            <PageKicker>{tx('event_about')}</PageKicker>
             {/* Выключка по ширине — как в новостях: ровный правый край,
                 без переносов, последняя строка выравнивается влево.
                 Ширина — по контейнеру страницы (без узкой колонки в 900px):
@@ -346,6 +346,7 @@ export default function EventDetail() {
 
 /** Лента «Похожие события»: листается вправо-влево (свайп, тачпад, стрелки). */
 function RelatedStrip({ events, lang }: { events: Event[]; lang: 'ru' | 'en' }) {
+  const { tx } = useSite();
   const trackRef = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
   const l = (obj: { ru: string; en: string }) => obj[lang] || obj.ru;
@@ -377,7 +378,7 @@ function RelatedStrip({ events, lang }: { events: Event[]; lang: 'ru' | 'en' }) 
       <div className="mx-auto w-full max-w-[1600px] px-5 md:px-12">
         <div className="mb-10 flex items-end justify-between gap-4">
           <h2 className="font-heading text-[clamp(28px,4vw,56px)] font-bold uppercase leading-[0.95] tracking-[0.02em] text-ink">
-            {lang === 'ru' ? 'Похожие события' : 'Related events'}
+            {tx('event_related')}
           </h2>
           {!(edges.start && edges.end) ? (
             <div className="flex shrink-0 gap-2">

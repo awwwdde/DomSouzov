@@ -1,3 +1,4 @@
+import { useSite } from '../context/SiteContext';
 import { motion } from 'framer-motion';
 import type { Partner } from '../types';
 import { RevealItem, RevealList } from './Reveal';
@@ -11,6 +12,7 @@ type Props = {
 };
 
 export default function PartnersSection({ partners, lang }: Props) {
+  const { tx } = useSite();
   const reduced = useReducedMotionActive();
   const l = (obj: { ru: string; en: string }) => obj[lang] || obj.ru;
 
@@ -24,7 +26,7 @@ export default function PartnersSection({ partners, lang }: Props) {
     <Section tone="paper" spacing="md" className="border-t border-line">
       <div className="mb-12 md:mb-16">
         <h2 className="font-heading text-[clamp(36px,4.5vw,72px)] font-bold uppercase leading-[0.95] tracking-[0.02em] text-ink">
-          {lang === 'ru' ? 'Наши партнёры' : 'Our partners'}
+          {tx('home_partners_title')}
         </h2>
       </div>
 

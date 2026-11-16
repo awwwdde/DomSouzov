@@ -28,17 +28,15 @@ import { imgAttrs } from '../lib/img';
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 export default function About() {
-  const { lang, t, content } = useSite();
+  const { lang, t, content, tx } = useSite();
   const reduced = useReducedMotionActive();
 
   const heroVideo = t('about_hero_video_url') || t('hero_video_url');
   const heroPoster = t('about_hero_video_poster') || t('hero_video_poster');
-  const heroKicker = t('about_hero_kicker') || (lang === 'ru' ? 'Большая Дмитровка · с 1784' : 'Bolshaya Dmitrovka · since 1784');
-  const heroTitle = t('about_hero_title') || (lang === 'ru' ? 'О Доме Союзов' : 'About the House');
+  const heroKicker = tx('about_hero_kicker');
+  const heroTitle = tx('about_hero_title');
   const introFallback =
-    lang === 'ru'
-      ? 'Дом Союзов — один из старейших и самых известных залов Москвы. За белой колоннадой Колонного зала почти два с половиной века звучат музыка, голоса и аплодисменты.\n\nЗдесь выступали Чайковский, Лист и Рахманинов, проходили торжественные собрания и премьеры, которые становились частью истории страны.\n\nСегодня Дом Союзов соединяет наследие и современность: концерты, литературные вечера, церемонии и встречи в интерьерах, сохранивших дух эпохи.'
-      : 'The House of Unions is one of the oldest and most celebrated halls in Moscow. Behind the white colonnade of the Hall of Columns, music, voices and applause have resounded for almost two and a half centuries.\n\nTchaikovsky, Liszt and Rachmaninoff performed here; here too were held the ceremonies and premieres that became part of the nation’s history.\n\nToday the House of Unions unites heritage and the present day: concerts, literary evenings, ceremonies and gatherings within interiors that have preserved the spirit of the age.';
+    tx('about_intro_text');
   const introText = t('about_intro_text') || introFallback;
 
   const about = content?.about ?? { hover_tips: [], scattered_photos: [], timeline: [] };
@@ -52,7 +50,7 @@ export default function About() {
   return (
     <div className="w-full overflow-x-hidden bg-paper text-ink">
       <Seo
-        title={lang === 'ru' ? 'О Доме — Дом Союзов' : 'About — House of Unions'}
+        title={tx('about_seo_title')}
         description={aboutDesc}
         path="about"
         lang={lang}
@@ -62,15 +60,15 @@ export default function About() {
         text={introText}
         tips={about.hover_tips}
         photos={about.scattered_photos}
-        kicker={lang === 'ru' ? 'О Доме' : 'About'}
+        kicker={tx('about_kicker')}
         lang={lang}
         reduced={reduced}
       />
       <FactsStage lang={lang} reduced={reduced} t={t} />
       <TimelineStage
         items={about.timeline}
-        kicker={t('about_timeline_kicker') || (lang === 'ru' ? 'Хронология' : 'Timeline')}
-        heading={t('about_timeline_heading') || (lang === 'ru' ? 'Годы Дома Союзов' : 'Years of the House')}
+        kicker={tx('about_timeline_kicker')}
+        heading={tx('about_timeline_heading')}
         lang={lang}
         reduced={reduced}
       />
@@ -459,6 +457,7 @@ function PhotoFallback() {
 /* 4. FACTS — крупные цифры в тёмном блоке, плавное появление.      */
 /* ================================================================ */
 function FactsStage({ lang, reduced, t }: { lang: 'ru' | 'en'; reduced: boolean; t: (k: string) => string }) {
+  const { tx } = useSite();
   /* Берём fact1..fact4 из site_settings; если 4-го нет — дополняем дефолтом. */
   const facts = [1, 2, 3, 4].map((i) => ({
     num: t(`fact${i}_number`) || ['1784', '28', '1 021', 'XIX'][i - 1],
@@ -500,10 +499,10 @@ function FactsStage({ lang, reduced, t }: { lang: 'ru' | 'en'; reduced: boolean;
       <div className="relative z-0 grid gap-10 md:grid-cols-12 md:gap-12">
         <div className={buildingImage ? 'md:col-span-5 xl:col-span-4' : 'md:col-span-5'}>
           <span className="font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-paper/55">
-            {lang === 'ru' ? 'В цифрах' : 'In figures'}
+            {tx('about_figures_kicker')}
           </span>
           <h2 className="mt-4 font-heading text-[clamp(32px,3.6vw,64px)] font-bold uppercase leading-[0.95] tracking-[0.02em] text-paper">
-            {lang === 'ru' ? 'Архитектура и масштаб' : 'Architecture and scale'}
+            {tx('about_figures_title')}
           </h2>
         </div>
         <div className={buildingImage ? 'md:col-span-7 xl:col-span-3' : 'md:col-span-7'}>
@@ -622,6 +621,7 @@ function TimelineStage({
 /* 6. CTA — финальные кнопки.                                        */
 /* ================================================================ */
 function CTAStage({ lang, reduced }: { lang: 'ru' | 'en'; reduced: boolean }) {
+  const { tx } = useSite();
   return (
     <Section tone="paper-soft" spacing="md">
       <motion.div
@@ -632,19 +632,19 @@ function CTAStage({ lang, reduced }: { lang: 'ru' | 'en'; reduced: boolean }) {
         className="flex flex-col items-start gap-8 md:flex-row md:items-end md:justify-between md:gap-12"
       >
         <h2 className="max-w-[20ch] font-heading text-[clamp(32px,4vw,64px)] font-bold uppercase leading-[0.95] tracking-[0.02em] text-ink">
-          {lang === 'ru' ? 'Продолжить знакомство' : 'Continue exploring'}
+          {tx('about_continue')}
         </h2>
         <div className="flex flex-wrap items-center gap-3">
           <ActionButton
             to="/organizers"
-            text={lang === 'ru' ? 'Организаторам' : 'For organizers'}
+            text={tx('about_btn_org')}
             backgroundColor="#0a0a0a"
             textColor="#f0ebe0"
             strokeColor="#0a0a0a"
           />
           <ActionButton
             to="/events"
-            text={lang === 'ru' ? 'Мероприятия' : 'Events'}
+            text={tx('about_btn_events')}
             backgroundColor="transparent"
             textColor="#0a0a0a"
             strokeColor="#0a0a0a"

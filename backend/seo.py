@@ -16,7 +16,7 @@ from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
 from config import settings
-from models import Event, NewsArticle, BlogPost, GalleryCategory, Hall
+from models import Event, NewsArticle, BlogPost, GalleryCategory, Hall, NormativeDocument
 
 
 SITE_NAME_RU = "Дом Союзов"
@@ -139,6 +139,7 @@ STATIC_ROUTES = {
     "contacts": ("Контакты — Дом Союзов", "Адрес, телефон и схема проезда к Дому Союзов: Большая Дмитровка 1, Москва."),
     "news": ("Новости — Дом Союзов", "Новости, анонсы и пресс-релизы Дома Союзов."),
     "blog": ("Блог — Дом Союзов", "Блог Дома Союзов: истории, закулисье, фото и видео."),
+    "documents": ("Нормативные документы — Дом Союзов", "Нормативные документы Дома Союзов: лицензионное соглашение, порядок использования материалов сайта и другие регламенты."),
     "privacy-policy": ("Политика конфиденциальности — Дом Союзов", "Политика обработки персональных данных Дома Союзов."),
     "personal-data-consent": ("Согласие на обработку ПД — Дом Союзов", "Согласие на обработку персональных данных."),
 }
@@ -155,6 +156,7 @@ STATIC_KEYWORDS = {
     "contacts": ["адрес", "телефон", "схема проезда", "как добраться"],
     "news": ["новости", "анонсы", "пресс-релизы", "афиша Москва"],
     "blog": ["блог", "истории", "фото", "видео", "закулисье"],
+    "documents": ["нормативные документы", "лицензионное соглашение", "использование материалов", "авторские права"],
 }
 
 
@@ -415,6 +417,37 @@ def build_head(path: str, db: Session) -> str:
                 article_tags=[b.tag_ru] if b.tag_ru else None,
             )
 
+    # /documents/{slug}
+    if len(parts) == 2 and parts[0] == "documents":
+        d = db.query(NormativeDocument).filter(NormativeDocument.slug == parts[1], NormativeDocument.is_active == True).first()
+        if d:
+            desc_txt = _clean(d.description_ru) or _clean(d.content_ru) or f"{d.title_ru}. Нормативные документы Дома Союзов."
+            jsonld_obj = {
+                "@context": "https://schema.org",
+                "@type": "CreativeWork",
+                "name": d.title_ru,
+                "description": desc_txt,
+                "inLanguage": "ru-RU",
+                "publisher": {"@type": "Organization", "name": SITE_NAME_RU, "url": _abs("")},
+                "url": _abs(f"documents/{d.slug}"),
+            }
+            if d.version:
+                jsonld_obj["version"] = d.version
+            crumbs = _breadcrumb([
+                ("Главная", _abs("")),
+                ("Нормативные документы", _abs("documents")),
+                (d.title_ru, _abs(f"documents/{d.slug}")),
+            ])
+            return _meta_block(
+                title=f"{d.title_ru} · Дом Союзов",
+                description=desc_txt,
+                canonical=_abs(f"documents/{d.slug}"),
+                image=None,
+                og_type="article",
+                jsonld=json.dumps([jsonld_obj, crumbs], ensure_ascii=False),
+                keywords=_dedup(BRAND_KEYWORDS + [d.title_ru, "нормативные документы"]),
+            )
+
     # /gallery/{slug}
     if len(parts) == 2 and parts[0] == "gallery":
         cat = db.query(GalleryCategory).filter(GalleryCategory.slug == parts[1]).first()
@@ -491,6 +524,9 @@ def build_sitemap(db: Session) -> str:
     for b in db.query(BlogPost).filter(BlogPost.is_active == True).order_by(desc(BlogPost.created_at)).all():
         lastmod = b.created_at.date().isoformat() if b.created_at else None
         urls.append((_abs(f"blog/{b.id}"), lastmod))
+
+    for d in db.query(NormativeDocument).filter(NormativeDocument.is_active == True).order_by(NormativeDocument.sort_order).all():
+        urls.append((_abs(f"documents/{d.slug}"), None))
 
     for c in db.query(GalleryCategory).order_by(GalleryCategory.sort_order).all():
         urls.append((_abs(f"gallery/{c.slug}"), None))

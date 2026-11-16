@@ -18,7 +18,7 @@ function mediaUrl(path: string | null | undefined) {
 
 export default function GalleryCategory() {
   const { slug } = useParams();
-  const { lang, content } = useSite();
+  const { lang, content, tx } = useSite();
   const reduced = useReducedMotionActive();
   const gallery = content?.gallery ?? [];
   const categories = content?.gallery_categories ?? [];
@@ -52,12 +52,12 @@ export default function GalleryCategory() {
     return (
       <RevealSection className="flex min-h-[60vh] flex-col justify-center border-b border-line bg-paper px-5 py-28 md:px-12">
         <Seo title={lang === 'ru' ? 'Раздел не найден — Галерея' : 'Section not found'} path={`gallery/${slug}`} lang={lang} noindex />
-        <PageKicker>{lang === 'ru' ? 'Галерея' : 'Gallery'}</PageKicker>
+        <PageKicker>{tx('gallery_title')}</PageKicker>
         <h1 className="mt-4 font-heading text-[clamp(40px,6vw,96px)] font-bold uppercase leading-[0.86] tracking-[0.04em]">
-          {lang === 'ru' ? 'Раздел не найден' : 'Section not found'}
+          {tx('gallery_not_found')}
         </h1>
         <Link to="/gallery" className="mt-8 inline-flex text-[11px] font-bold uppercase tracking-[0.18em] text-ink underline underline-offset-4 hover:text-accent">
-          ← {lang === 'ru' ? 'К галерее' : 'Back to gallery'}
+          ← {tx('gallery_back')}
         </Link>
       </RevealSection>
     );
@@ -77,7 +77,7 @@ export default function GalleryCategory() {
       <RevealSection className="grid gap-8 border-b border-line bg-paper px-5 pb-12 pt-28 md:grid-cols-[1.1fr_1fr] md:px-12 md:pb-14 md:pt-32">
         <div>
           <PageKicker>
-            <Link to="/gallery" className="hover:text-accent">{lang === 'ru' ? 'Галерея' : 'Gallery'}</Link>
+            <Link to="/gallery" className="hover:text-accent">{tx('gallery_title')}</Link>
             {' · '}
             <span>{catName}</span>
           </PageKicker>
@@ -94,7 +94,7 @@ export default function GalleryCategory() {
       <section className="px-5 py-12 md:px-12 md:py-16">
         {items.length === 0 ? (
           <p className="border-y border-line py-16 text-center text-sm text-muted">
-            {lang === 'ru' ? 'В этой теме пока нет снимков.' : 'No photos in this theme yet.'}
+            {tx('gallery_empty')}
           </p>
         ) : (
           <div className="gap-4 columns-1 sm:columns-2 lg:columns-3 xl:columns-4 [&>*]:mb-4">
@@ -150,7 +150,7 @@ export default function GalleryCategory() {
 
         <div className="mt-12 border-t border-line pt-8">
           <Link to="/gallery" className="inline-flex text-[11px] font-bold uppercase tracking-[0.18em] text-ink underline underline-offset-4 transition hover:text-accent">
-            ← {lang === 'ru' ? 'Все темы' : 'All themes'}
+            ← {tx('gallery_all_themes')}
           </Link>
         </div>
       </section>

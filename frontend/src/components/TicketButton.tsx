@@ -1,3 +1,4 @@
+import { useSite } from '../context/SiteContext';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -29,9 +30,10 @@ export default function TicketButton({
   className: string;
   children?: React.ReactNode;
 }) {
+  const { tx } = useSite();
   const [open, setOpen] = useState(false);
   if (!hasTicket(event)) return null;
-  const label = children ?? (lang === 'ru' ? 'Купить билет' : 'Buy tickets');
+  const label = children ?? tx('common_buy_ticket');
 
   if (!event.ticket_widget) {
     return (
@@ -70,6 +72,7 @@ function TicketWidgetModal({
   title: string;
   lang: Lang;
 }) {
+  const { tx } = useSite();
   const reduced = useReducedMotionActive();
 
   useEffect(() => {
@@ -98,7 +101,7 @@ function TicketWidgetModal({
           onClick={onClose}
           role="dialog"
           aria-modal="true"
-          aria-label={lang === 'ru' ? 'Покупка билетов' : 'Buy tickets'}
+          aria-label={tx('common_ticket_modal')}
           data-lenis-prevent
         >
           <motion.div
@@ -112,7 +115,7 @@ function TicketWidgetModal({
             <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-4">
               <div className="min-w-0">
                 <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted">
-                  {lang === 'ru' ? 'Покупка билетов' : 'Tickets'}
+                  {tx('common_ticket_modal')}
                 </div>
                 <div className="truncate font-heading text-lg font-bold uppercase tracking-[0.02em] text-ink">{title}</div>
               </div>
@@ -124,7 +127,7 @@ function TicketWidgetModal({
                   className="hidden items-center gap-1.5 border border-line px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-ink transition hover:border-ink sm:inline-flex"
                 >
                   <ExternalLink size={13} />
-                  {lang === 'ru' ? 'В новой вкладке' : 'New tab'}
+                  {tx('common_ticket_newtab')}
                 </a>
                 <button
                   type="button"

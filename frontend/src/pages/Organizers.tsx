@@ -30,7 +30,7 @@ function mediaUrl(path: string | null | undefined): string {
 }
 
 export default function Organizers() {
-  const { lang, t, tStrict, content } = useSite();
+  const { lang, t, tStrict, content, tx } = useSite();
   const location = useLocation();
   const [modalOpen, setModalOpen] = useState(false);
   const halls = content?.halls ?? [];
@@ -46,12 +46,9 @@ export default function Organizers() {
     return () => window.clearTimeout(timer);
   }, [location.search, halls.length]);
 
-  const title = tStrict('organizers_title') || (lang === 'ru' ? 'Организаторам' : 'For Organizers');
+  const title = tx('organizers_title');
   const lead =
-    tStrict('organizers_lead') ||
-    (lang === 'ru'
-      ? 'Колонный, Октябрьский и Малый залы Дома Союзов — для концертов, церемоний, форумов и съёмок. Историческая архитектура в центре Москвы, акустика класса A, вместимость до 1 200 гостей и собственная техническая команда.'
-      : 'The Hall of Columns, the October and Small halls of the House of Unions — for concerts, ceremonies, forums and filming. Historic architecture in the heart of Moscow, class A acoustics, capacity up to 1,200 guests and an in-house technical crew.');
+    tx('organizers_lead');
   const videoUrl = t('organizers_video_url');
   const videoPoster = t('organizers_video_poster');
   const brandbookPdf = t('organizers_brandbook_pdf');
@@ -60,14 +57,14 @@ export default function Organizers() {
   return (
     <div className="bg-paper">
       <Seo
-        title={lang === 'ru' ? 'Организаторам — залы Дома Союзов' : 'For Organizers — venues · House of Unions'}
+        title={tx('org_seo_title')}
         description={lead}
         path="organizers"
         lang={lang}
       />
       {/* HERO */}
       <RevealSection className="border-b border-line px-5 pb-14 pt-28 md:px-12 md:pb-20 md:pt-32">
-        <PageKicker>{lang === 'ru' ? 'Главная · Организаторам' : 'Home · For Organizers'}</PageKicker>
+        <PageKicker>{tx('org_kicker')}</PageKicker>
         <h1 className="font-heading text-[clamp(52px,9vw,140px)] font-bold uppercase leading-[0.86] tracking-[0.04em] text-ink">
           {title}
         </h1>
@@ -87,7 +84,7 @@ export default function Organizers() {
         />
       ) : (
         <div className="flex h-[86vh] max-h-[900px] min-h-[480px] w-full items-center justify-center border-b border-line bg-paper-soft text-center text-[12px] font-bold uppercase tracking-[0.18em] text-muted">
-          {lang === 'ru' ? 'Видео-презентация появится здесь' : 'Presentation video will appear here'}
+          {tx('org_video_placeholder')}
         </div>
       )}
 
@@ -108,10 +105,10 @@ export default function Organizers() {
             </span>
             <span className="flex flex-col text-left">
               <span className="font-heading text-[clamp(20px,2vw,28px)] font-bold uppercase leading-[1.05] tracking-[0.02em]">
-                {lang === 'ru' ? 'Оставить заявку' : 'Send a request'}
+                {tx('org_request_btn')}
               </span>
               <span className="mt-1 text-[11px] font-medium uppercase tracking-[0.16em] text-paper/70">
-                {lang === 'ru' ? 'Ответим с датами и сметой' : 'We will reply with dates and a quote'}
+                {tx('org_request_sub')}
               </span>
             </span>
           </span>
@@ -139,10 +136,10 @@ export default function Organizers() {
                   </span>
                   <span className="flex flex-col text-left">
                     <span className="font-heading text-[clamp(17px,1.6vw,22px)] font-bold uppercase leading-[1.05] tracking-[0.02em]">
-                      {lang === 'ru' ? 'Смотреть брендбук' : 'View brand book'}
+                      {tx('org_brandbook')}
                     </span>
                     <span className="mt-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">
-                      {lang === 'ru' ? 'PDF · открыть в новой вкладке' : 'PDF · opens in a new tab'}
+                      {tx('org_brandbook_sub')}
                     </span>
                   </span>
                 </span>
@@ -165,10 +162,10 @@ export default function Organizers() {
                   </span>
                   <span className="flex flex-col text-left">
                     <span className="font-heading text-[clamp(17px,1.6vw,22px)] font-bold uppercase leading-[1.05] tracking-[0.02em]">
-                      {lang === 'ru' ? 'Скачать лого' : 'Download logo'}
+                      {tx('org_logo')}
                     </span>
                     <span className="mt-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">
-                      {lang === 'ru' ? 'ZIP · логотипы в SVG' : 'ZIP · logos in SVG'}
+                      {tx('org_logo_sub')}
                     </span>
                   </span>
                 </span>
@@ -197,6 +194,7 @@ export default function Organizers() {
 /*  • отправка на бэкенд → письмо на адрес из настроек.              */
 /* ----------------------------------------------------------------- */
 function RequestModal({ lang, onClose }: { lang: 'ru' | 'en'; onClose: () => void }) {
+  const { tx } = useSite();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -218,11 +216,11 @@ function RequestModal({ lang, onClose }: { lang: 'ru' | 'en'; onClose: () => voi
     }
     const ext = f.name.split('.').pop()?.toLowerCase() || '';
     if (!['pdf', 'doc', 'docx'].includes(ext)) {
-      setError(lang === 'ru' ? 'Можно прикрепить только PDF или DOCX' : 'Only PDF or DOCX files are allowed');
+      setError(tx('org_form_err_type'));
       return;
     }
     if (f.size > MAX_FILE_MB * 1024 * 1024) {
-      setError(lang === 'ru' ? `Файл больше ${MAX_FILE_MB} МБ` : `File exceeds ${MAX_FILE_MB} MB`);
+      setError(tx('org_form_err_size').replace('{n}', String(MAX_FILE_MB)));
       return;
     }
     setFile(f);
@@ -253,7 +251,7 @@ function RequestModal({ lang, onClose }: { lang: 'ru' | 'en'; onClose: () => voi
       await submitOrganizerRequest({ name, email, phone, message, consent, file });
       setDone(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : lang === 'ru' ? 'Ошибка отправки' : 'Submission error');
+      setError(err instanceof Error ? err.message : tx('org_form_err_send'));
     } finally {
       setSending(false);
     }
@@ -296,40 +294,36 @@ function RequestModal({ lang, onClose }: { lang: 'ru' | 'en'; onClose: () => voi
               <Check size={26} />
             </span>
             <h2 className="font-heading text-[clamp(26px,4vw,40px)] font-bold uppercase leading-[1] tracking-[0.02em] text-ink">
-              {lang === 'ru' ? 'Заявка отправлена' : 'Request sent'}
+              {tx('org_form_sent')}
             </h2>
             <p className="max-w-md text-justify text-base leading-7 text-ink-soft [hyphens:none] [text-align-last:start]">
-              {lang === 'ru'
-                ? 'Спасибо! Мы свяжемся с вами в ближайшее время — с доступными датами и сметой.'
-                : 'Thank you! We will get back to you shortly with available dates and a quote.'}
+              {tx('org_form_thanks')}
             </p>
             <button
               type="button"
               onClick={onClose}
               className="mt-2 inline-flex min-h-12 items-center justify-center border border-ink bg-ink px-7 text-[12px] font-semibold uppercase tracking-[0.14em] text-paper transition hover:bg-accent hover:border-accent"
             >
-              {lang === 'ru' ? 'Готово' : 'Done'}
+              {tx('org_form_done')}
             </button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="grid gap-5">
             <div>
               <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">
-                {lang === 'ru' ? 'Организаторам' : 'For organizers'}
+                {tx('org_form_kicker')}
               </div>
               <h2 className="mt-2 font-heading text-[clamp(26px,4vw,42px)] font-bold uppercase leading-[0.98] tracking-[0.02em] text-ink">
-                {lang === 'ru' ? 'Оставить заявку' : 'Send a request'}
+                {tx('org_request_btn')}
               </h2>
               <p className="mt-3 text-justify text-[15px] leading-6 text-ink-soft [hyphens:none] [text-align-last:start]">
-                {lang === 'ru'
-                  ? 'Опишите мероприятие — мы ответим с доступными датами, залами и сметой.'
-                  : 'Tell us about your event — we will reply with available dates, halls and a quote.'}
+                {tx('org_form_lead')}
               </p>
             </div>
 
             <label className="grid gap-1.5">
               <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-soft">
-                {lang === 'ru' ? 'Имя *' : 'Name *'}
+                {tx('org_form_name')}
               </span>
               <input
                 type="text"
@@ -337,7 +331,7 @@ function RequestModal({ lang, onClose }: { lang: 'ru' | 'en'; onClose: () => voi
                 onChange={(e) => setName(e.target.value)}
                 required
                 className={inputCls}
-                placeholder={lang === 'ru' ? 'Как к вам обращаться' : 'Your name'}
+                placeholder={tx('org_form_name_ph')}
               />
             </label>
 
@@ -355,7 +349,7 @@ function RequestModal({ lang, onClose }: { lang: 'ru' | 'en'; onClose: () => voi
               </label>
               <label className="grid gap-1.5">
                 <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-soft">
-                  {lang === 'ru' ? 'Телефон' : 'Phone'}
+                  {tx('org_form_phone')}
                 </span>
                 <input
                   type="tel"
@@ -369,7 +363,7 @@ function RequestModal({ lang, onClose }: { lang: 'ru' | 'en'; onClose: () => voi
 
             <label className="grid gap-1.5">
               <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-soft">
-                {lang === 'ru' ? 'Сообщение' : 'Message'}
+                {tx('org_form_message')}
               </span>
               <textarea
                 value={message}
@@ -377,16 +371,14 @@ function RequestModal({ lang, onClose }: { lang: 'ru' | 'en'; onClose: () => voi
                 rows={4}
                 className="w-full rounded-none border border-line bg-paper p-4 text-base text-ink outline-none transition placeholder:text-muted focus:border-ink"
                 placeholder={
-                  lang === 'ru'
-                    ? 'Тип мероприятия, предполагаемая дата, число гостей…'
-                    : 'Event type, preferred date, number of guests…'
+                  tx('org_form_message_ph')
                 }
               />
             </label>
 
             <div className="grid gap-1.5">
               <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-soft">
-                {lang === 'ru' ? 'Файл (PDF или DOCX)' : 'File (PDF or DOCX)'}
+                {tx('org_form_file')}
               </span>
               {file ? (
                 <div className="flex items-center justify-between gap-3 border border-line bg-paper-soft px-4 py-3">
@@ -407,9 +399,9 @@ function RequestModal({ lang, onClose }: { lang: 'ru' | 'en'; onClose: () => voi
               ) : (
                 <label className="flex cursor-pointer items-center gap-3 border border-dashed border-line bg-paper px-4 py-3 text-sm text-ink-soft transition hover:border-ink">
                   <Paperclip size={15} className="shrink-0 text-accent" />
-                  <span>{lang === 'ru' ? 'Прикрепить файл' : 'Attach a file'}</span>
+                  <span>{tx('org_form_attach')}</span>
                   <span className="ml-auto text-[11px] uppercase tracking-[0.12em] text-muted">
-                    {lang === 'ru' ? `до ${MAX_FILE_MB} МБ` : `up to ${MAX_FILE_MB} MB`}
+                    {tx('org_form_file_limit').replace('{n}', String(MAX_FILE_MB))}
                   </span>
                   <input
                     type="file"
@@ -429,11 +421,11 @@ function RequestModal({ lang, onClose }: { lang: 'ru' | 'en'; onClose: () => voi
                 className="mt-1 h-4 w-4 shrink-0 accent-accent"
               />
               <span className="text-[13px] leading-5 text-ink-soft">
-                {lang === 'ru' ? 'Я согласен на обработку ' : 'I consent to the processing of my '}
+                {tx('org_form_consent_1')}
                 <Link to="/personal-data-consent" target="_blank" className="font-semibold text-ink underline underline-offset-2 hover:text-accent">
-                  {lang === 'ru' ? 'персональных данных' : 'personal data'}
+                  {tx('org_form_consent_link')}
                 </Link>
-                {lang === 'ru' ? ' в соответствии с 152-ФЗ.' : ' under Federal Law No. 152-FZ.'}
+                {tx('org_form_consent_2')}
               </span>
             </label>
 
@@ -450,12 +442,8 @@ function RequestModal({ lang, onClose }: { lang: 'ru' | 'en'; onClose: () => voi
             >
               {sending ? <Loader2 size={16} className="animate-spin" /> : null}
               {sending
-                ? lang === 'ru'
-                  ? 'Отправка…'
-                  : 'Sending…'
-                : lang === 'ru'
-                  ? 'Отправить заявку'
-                  : 'Send request'}
+                ? tx('org_form_sending')
+                : tx('org_form_submit')}
             </button>
           </form>
         )}
@@ -470,12 +458,13 @@ function RequestModal({ lang, onClose }: { lang: 'ru' | 'en'; onClose: () => voi
 /*  анфилада — rider_only) показываем аккуратную пометку.            */
 /* ================================================================= */
 function HallsRider({ halls, lang }: { halls: Hall[]; lang: 'ru' | 'en' }) {
+  const { tx } = useSite();
   if (!halls.length) return null;
   return (
     <RevealSection className="border-t border-line px-5 py-16 md:px-12 md:py-24">
-      <PageKicker>{lang === 'ru' ? 'Технический райдер' : 'Technical rider'}</PageKicker>
+      <PageKicker>{tx('org_rider_kicker')}</PageKicker>
       <h2 className="max-w-[18ch] font-heading text-[clamp(34px,5vw,72px)] font-bold uppercase leading-[0.9] tracking-[0.03em] text-ink">
-        {lang === 'ru' ? 'Залы и помещения' : 'Halls & spaces'}
+        {tx('org_rider_title')}
       </h2>
 
       <div className="mt-10 border-t border-line md:mt-14">
@@ -533,6 +522,7 @@ function gridColsClass(count: number): string {
 }
 
 function HallRiderBlock({ hall, lang }: { hall: Hall; lang: 'ru' | 'en' }) {
+  const { tx } = useSite();
   const name = hall.name?.[lang] || hall.name?.ru || '';
 
   // Блоки оборудования (каждый — отдельная запись, у части может быть картинка).
@@ -587,8 +577,8 @@ function HallRiderBlock({ hall, lang }: { hall: Hall; lang: 'ru' | 'en' }) {
                   <ImageIcon size={14} className="text-accent" strokeWidth={1.9} />
                 )}
                 {b.key === 'scheme'
-                  ? lang === 'ru' ? 'Схема рассадки' : 'Seating plan'
-                  : lang === 'ru' ? 'Фотографии' : 'Photos'}
+                  ? tx('org_seating')
+                  : tx('org_photos')}
               </div>
               <MediaSlider items={b.items} variant={b.key} name={name} lang={lang} />
             </div>
@@ -600,7 +590,7 @@ function HallRiderBlock({ hall, lang }: { hall: Hall; lang: 'ru' | 'en' }) {
       <div className="mt-8 border-t border-line pt-6">
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-ink">
             <Layers size={15} className="text-accent" strokeWidth={1.8} />
-            {lang === 'ru' ? 'Оборудование' : 'Equipment'}
+            {tx('org_equipment')}
           </div>
           {eqBlocks.length ? (
             /* Блоки во всю ширину, число колонок — под количество. Блок с фото
@@ -621,7 +611,7 @@ function HallRiderBlock({ hall, lang }: { hall: Hall; lang: 'ru' | 'en' }) {
                     {hasImage ? (
                       <span className="mt-auto inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-accent">
                         <ZoomIn size={14} strokeWidth={2} />
-                        {lang === 'ru' ? 'Смотреть фото' : 'View photo'}
+                        {tx('org_view_photo')}
                       </span>
                     ) : null}
                   </>
@@ -665,23 +655,16 @@ function HallRiderBlock({ hall, lang }: { hall: Hall; lang: 'ru' | 'en' }) {
 /* Помещения без сцен. оборудования (буфет, анфилада): пояснение + крупные
    блоки-назначения в стиле раздела «Зрителям». */
 function NoEquipment({ lang }: { lang: 'ru' | 'en' }) {
-  const uses = lang === 'ru'
-    ? [
-        { icon: UtensilsCrossed, label: 'Фуршеты' },
-        { icon: Coffee, label: 'Кофе-брейки' },
-        { icon: Wine, label: 'Дегустации' },
-      ]
-    : [
-        { icon: UtensilsCrossed, label: 'Receptions' },
-        { icon: Coffee, label: 'Coffee breaks' },
-        { icon: Wine, label: 'Tastings' },
-      ];
+  const { tx } = useSite();
+  const uses = [
+    { icon: UtensilsCrossed, label: tx('org_use_1') },
+    { icon: Coffee, label: tx('org_use_2') },
+    { icon: Wine, label: tx('org_use_3') },
+  ];
   return (
     <>
       <p className="mt-3 text-justify text-[15px] leading-[1.6] text-muted [hyphens:none] [text-align-last:start]">
-        {lang === 'ru'
-          ? 'Сценическое оборудование не предусмотрено — пространство для:'
-          : 'No stage equipment — a space for:'}
+        {tx('org_no_equipment')}
       </p>
       <div className={`mt-5 grid border-l border-t border-line ${gridColsClass(uses.length)}`}>
         {uses.map(({ icon: Icon, label }, i) => (

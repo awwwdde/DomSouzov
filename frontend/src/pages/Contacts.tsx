@@ -15,42 +15,36 @@ const DEFAULT_MAP_EMBED = `https://yandex.ru/map-widget/v1/?text=${encodeURIComp
 const ROUTE_URL = `https://yandex.ru/maps/?rtext=~${encodeURIComponent(ADDRESS_QUERY)}&rtt=mt`;
 
 export default function Contacts() {
-  const { lang, t } = useSite();
+  const { lang, t, tx } = useSite();
   const mapEmbed = t('map_embed_url') || DEFAULT_MAP_EMBED;
   const phones = usePhones();
 
   return (
     <>
       <Seo
-        title={lang === 'ru' ? 'Контакты — Дом Союзов' : 'Contacts — House of Unions'}
+        title={tx('contacts_seo_title')}
         description={
-          lang === 'ru'
-            ? 'Адрес, телефон, билетная касса и схема проезда: Большая Дмитровка 1, Москва.'
-            : 'Address, phone, box office and directions: Bolshaya Dmitrovka 1, Moscow.'
+          tx('contacts_seo_desc')
         }
         path="contacts"
         lang={lang}
       />
       <RevealSection className="grid gap-8 border-b border-line bg-paper px-5 pb-14 pt-28 md:grid-cols-[1.1fr_1fr] md:px-12 md:pb-16 md:pt-32">
         <div>
-          <PageKicker>{lang === 'ru' ? 'Главная · Контакты' : 'Home · Contacts'}</PageKicker>
-          <h1 className="font-heading text-[clamp(52px,9vw,140px)] font-bold uppercase leading-[0.86] tracking-[0.04em] text-ink">{lang === 'ru' ? 'Контакты' : 'Contacts'}</h1>
+          <PageKicker>{tx('contacts_kicker')}</PageKicker>
+          <h1 className="font-heading text-[clamp(52px,9vw,140px)] font-bold uppercase leading-[0.86] tracking-[0.04em] text-ink">{tx('contacts_title')}</h1>
         </div>
       </RevealSection>
 
       <RevealSection className="grid gap-10 px-5 py-16 md:grid-cols-[1fr_1fr] md:px-12">
         <div>
-          <PageKicker>{lang === 'ru' ? 'Расположение' : 'Location'}</PageKicker>
+          <PageKicker>{tx('contacts_location_kicker')}</PageKicker>
           <h2 className="font-heading text-[clamp(34px,4.4vw,64px)] font-bold uppercase leading-[0.9] tracking-[0.03em] text-balance">
-            {lang === 'ru' ? (
-              <>Москва · Большая Дмитровка · <span className="whitespace-nowrap">дом&nbsp;1</span></>
-            ) : (
-              <>Moscow · Bolshaya Dmitrovka · <span className="whitespace-nowrap">bld.&nbsp;1</span></>
-            )}
+            {tx('contacts_location_title')}
           </h2>
           <dl className="mt-8 grid grid-cols-[120px_1fr] gap-x-5 gap-y-5 text-sm">
             <dt className="font-bold uppercase tracking-[0.08em]">
-              {phones.length > 1 ? (lang === 'ru' ? 'Телефоны' : 'Phones') : (lang === 'ru' ? 'Телефоны' : 'Phones')}
+              {tx('contacts_phones')}
             </dt>
             <dd className="leading-6 text-ink-soft">
               {phones.map((p) => (
@@ -60,13 +54,13 @@ export default function Contacts() {
                 </span>
               ))}
             </dd>
-            <dt className="font-bold uppercase tracking-[0.08em]">{lang === 'ru' ? 'Залы и мероприятия' : 'Venues'}</dt>
+            <dt className="font-bold uppercase tracking-[0.08em]">{tx('contacts_email_rent')}</dt>
             <dd className="leading-6 text-ink-soft">{t('email_rent')}</dd>
-            <dt className="font-bold uppercase tracking-[0.08em]">{lang === 'ru' ? 'Пресса' : 'Press'}</dt>
+            <dt className="font-bold uppercase tracking-[0.08em]">{tx('contacts_email_press')}</dt>
             <dd className="text-ink-soft">{t('email_press')}</dd>
-            <dt className="font-bold uppercase tracking-[0.08em]">{lang === 'ru' ? 'Метро' : 'Metro'}</dt>
+            <dt className="font-bold uppercase tracking-[0.08em]">{tx('contacts_metro')}</dt>
             <dd className="text-ink-soft">{t('metro_ru')}</dd>
-            <dt className="font-bold uppercase tracking-[0.08em]">{lang === 'ru' ? 'Часы' : 'Hours'}</dt>
+            <dt className="font-bold uppercase tracking-[0.08em]">{tx('contacts_hours')}</dt>
             <dd className="leading-6 text-ink-soft">
               {t('hours_ru')}<br />
             </dd>
@@ -78,9 +72,9 @@ export default function Contacts() {
               rel="noopener noreferrer"
               className="inline-flex min-h-10 items-center justify-center rounded-full border border-accent bg-accent px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-paper transition hover:bg-accent-deep"
             >
-              {lang === 'ru' ? 'Построить маршрут' : 'Directions'} →
+              {tx('contacts_route')} →
             </a>
-            <a href={`mailto:${t('email_rent')}`} className="inline-flex min-h-10 items-center justify-center rounded-full border border-ink bg-transparent px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink transition hover:-translate-y-0.5">{lang === 'ru' ? 'Написать' : 'Email'}</a>
+            <a href={`mailto:${t('email_rent')}`} className="inline-flex min-h-10 items-center justify-center rounded-full border border-ink bg-transparent px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink transition hover:-translate-y-0.5">{tx('contacts_write')}</a>
           </div>
         </div>
         <div>
@@ -122,20 +116,18 @@ interface TeamMember {
 }
 
 function TeamSection() {
-  const { lang, list, pickItem } = useSite();
+  const { lang, list, pickItem, tx } = useSite();
   const members = list<TeamMember>('contacts_team', []);
   if (!members.length) return null;
 
   return (
     <RevealSection className="border-t border-line bg-paper px-5 py-16 md:px-12 md:py-20">
-      <PageKicker>{lang === 'ru' ? 'Команда' : 'Team'}</PageKicker>
+      <PageKicker>{tx('contacts_team_kicker')}</PageKicker>
       <h2 className="font-heading text-[clamp(34px,4.5vw,72px)] font-bold uppercase leading-[0.9] tracking-[0.03em] text-ink">
-        {lang === 'ru' ? 'Наша команда' : 'Our team'}
+        {tx('contacts_team_title')}
       </h2>
       <p className="mt-4 max-w-2xl text-base leading-7 text-ink-soft">
-        {lang === 'ru'
-          ? 'Сотрудники Дома Союзов'
-          : 'House of Unions workers.'}
+        {tx('contacts_team_lead')}
       </p>
 
       <RevealList className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -174,6 +166,7 @@ function TeamCard({
   lang: 'ru' | 'en';
   pickItem: (item: unknown, key: string) => string;
 }) {
+  const { tx } = useSite();
   const name = pickItem(member, 'name');
   const position = pickItem(member, 'position');
   const role = pickItem(member, 'role');
@@ -187,7 +180,7 @@ function TeamCard({
     email ? { key: 'email', href: email.startsWith('mailto:') ? email : `mailto:${email}`, label: 'Email', icon: <Mail size={16} strokeWidth={1.7} /> } : null,
     telegram ? { key: 'tg', href: telegram, label: 'Telegram', icon: <Send size={16} strokeWidth={1.7} /> } : null,
     vk ? { key: 'vk', href: vk, label: 'ВКонтакте', icon: <VkIcon size={17} /> } : null,
-    website ? { key: 'web', href: website, label: lang === 'ru' ? 'Сайт' : 'Website', icon: <Globe size={16} strokeWidth={1.7} /> } : null,
+    website ? { key: 'web', href: website, label: tx('contacts_team_site'), icon: <Globe size={16} strokeWidth={1.7} /> } : null,
   ].filter(Boolean) as { key: string; href: string; label: string; icon: ReactNode }[];
 
   return (
@@ -249,6 +242,7 @@ function TeamCard({
 /*  кэш на сервере). Стиль карточек — как блоки на «Зрителям».        */
 /* ----------------------------------------------------------------- */
 function ReviewsSection({ lang }: { lang: 'ru' | 'en' }) {
+  const { tx } = useSite();
   const [data, setData] = useState<ReviewsResponse | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -270,9 +264,9 @@ function ReviewsSection({ lang }: { lang: 'ru' | 'en' }) {
     <RevealSection className="border-t border-line bg-paper px-5 py-16 md:px-12 md:py-20">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <PageKicker>{lang === 'ru' ? 'Отзывы' : 'Reviews'}</PageKicker>
+          <PageKicker>{tx('contacts_reviews_kicker')}</PageKicker>
           <h2 className="font-heading text-[clamp(34px,4.5vw,72px)] font-bold uppercase leading-[0.9] tracking-[0.03em] text-ink">
-            {lang === 'ru' ? 'Что говорят гости' : 'What guests say'}
+            {tx('contacts_reviews_title')}
           </h2>
         </div>
         <a
@@ -287,19 +281,17 @@ function ReviewsSection({ lang }: { lang: 'ru' | 'en' }) {
               {data.rating.toFixed(1)}
             </span>
           ) : null}
-          {lang === 'ru' ? 'Все отзывы на Яндексе' : 'All reviews on Yandex'} →
+          {tx('contacts_reviews_all')} →
         </a>
       </div>
 
       {loading ? (
         <p className="mt-10 text-sm uppercase tracking-[0.14em] text-muted">
-          {lang === 'ru' ? 'Загружаем отзывы…' : 'Loading reviews…'}
+          {tx('contacts_reviews_loading')}
         </p>
       ) : reviews.length === 0 ? (
         <p className="mt-10 max-w-2xl text-base leading-7 text-ink-soft">
-          {lang === 'ru'
-            ? 'Отзывы появятся здесь. Они подгружаются автоматически с Яндекс Карт.'
-            : 'Reviews will appear here. They are loaded automatically from Yandex Maps.'}
+          {tx('contacts_reviews_empty')}
         </p>
       ) : (
         <RevealList className="mt-10 grid grid-cols-1 gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
