@@ -27,7 +27,7 @@ export default function Gallery() {
   const blocks = useMemo(() => {
     return categories
       .map((c) => {
-        const photos = items.filter((g) => g.image && g.category_id === c.id);
+        const photos = items.filter((g) => g.image && !g.is_video && g.category_id === c.id);
         return {
           c,
           coverVideo: c.cover_video || '',
@@ -75,7 +75,7 @@ export default function Gallery() {
                   />
                 ) : cover ? (
                   <img
-                    {...imgAttrs(mediaUrl(cover), '(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw', 640)}
+                    {...imgAttrs(mediaUrl(cover), '(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw', 1280)}
                     alt={l(c.name)}
                     loading="lazy"
                     decoding="async"

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Plus, Trash2, Upload, Pencil, Star, Images } from 'lucide-react';
 import { adminApi } from '../../api/client';
+import { imgAttrs } from '../../lib/img';
 
 type Category = {
   id: number;
@@ -15,6 +16,8 @@ type Category = {
 type Photo = {
   id: number;
   image: string;
+  is_video?: boolean;
+  video_url?: string | null;
   caption_ru?: string | null;
   caption_en?: string | null;
   category_id?: number | null;
@@ -86,8 +89,11 @@ export default function AdminGallery() {
     try {
       for (const file of Array.from(files)) {
         const url = await adminApi.uploadFile(file);
+        const isVideo = file.type.startsWith('video/') || /\.(mp4|webm|ogg|mov|m4v|avi|mkv)$/i.test(file.name);
         await adminApi.createGallery({
           image: url,
+          is_video: isVideo,
+          video_url: isVideo ? url : null,
           caption_ru: '',
           caption_en: '',
           category_id: active.id,
@@ -182,7 +188,7 @@ export default function AdminGallery() {
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {cats.map((c) => {
-            const cover = c.cover_image || photos.find((p) => p.category_id === c.id)?.image || '';
+            const cover = c.cover_image || photos.find((p) => p.category_id === c.id && !p.is_video)?.image || '';
             const isActive = c.id === activeId;
             return (
               <button
@@ -195,7 +201,7 @@ export default function AdminGallery() {
                 ].join(' ')}
               >
                 {cover ? (
-                  <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                  <img {...imgAttrs(cover, '(min-width:1024px) 25vw, (min-width:640px) 33vw, 50vw', 1024)} alt="" className="absolute inset-0 h-full w-full object-cover" />
                 ) : (
                   <div className="absolute inset-0 grid place-items-center bg-paper text-muted">
                     <Images size={26} />
@@ -204,7 +210,7 @@ export default function AdminGallery() {
                 <div className="absolute inset-0 bg-gradient-to-t from-ink/80 to-transparent" />
                 <div className="relative z-[1] p-3">
                   <div className="font-heading text-base font-bold uppercase tracking-[0.02em] text-white">{c.name_ru}</div>
-                  <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">{countByCat(c.id)} фото</div>
+                  <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">{countByCat(c.id)} медиа</div>
                 </div>
               </button>
             );
@@ -227,8 +233,8 @@ export default function AdminGallery() {
             </div>
             <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-accent bg-accent px-5 text-[11px] font-bold uppercase tracking-[0.12em] text-white">
               {uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-              {uploading ? 'Загрузка…' : 'Загрузить фото'}
-              <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => uploadPhotos(e.target.files)} />
+              {uploading ? 'Загрузка…' : 'Загрузить фото или видео'}
+              <input ref={fileRef} type="file" accept="image/*,video/*" multiple className="hidden" onChange={(e) => uploadPhotos(e.target.files)} />
             </label>
           </div>
 
@@ -276,17 +282,18 @@ export default function AdminGallery() {
                 return (
                   <div key={p.id} className="overflow-hidden rounded-2xl border border-line bg-paper">
                     <div className="relative aspect-[4/3]">
-                      <img src={p.image} alt="" className="h-full w-full object-cover" />
+                      {p.is_video ? <video src={p.video_url || p.image} muted playsInline preload="metadata" className="h-full w-full object-cover" /> : <img src={p.image} alt="" className="h-full w-full object-cover" />}
                       <div className="absolute right-2 top-2 flex gap-1.5">
                         <button
                           type="button"
                           onClick={() => setCover(p)}
                           className={['grid h-8 w-8 place-items-center rounded-full text-white transition', isCover ? 'bg-accent' : 'bg-ink/70 hover:bg-ink'].join(' ')}
                           title={isCover ? 'Обложка блока' : 'Сделать обложкой'}
+                          disabled={p.is_video}
                         >
                           <Star size={14} fill={isCover ? 'currentColor' : 'none'} />
                         </button>
-                        <button type="button" onClick={() => deletePhoto(p)} className="grid h-8 w-8 place-items-center rounded-full bg-ink/70 text-white transition hover:bg-error" title="Удалить фото">
+                        <button type="button" onClick={() => deletePhoto(p)} className="grid h-8 w-8 place-items-center rounded-full bg-ink/70 text-white transition hover:bg-error" title="Удалить медиа">
                           <Trash2 size={14} />
                         </button>
                       </div>

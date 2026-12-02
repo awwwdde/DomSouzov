@@ -32,21 +32,20 @@ export default function GalleryCategory() {
     [gallery, cat],
   );
 
-  const photoSlides: LightboxItem[] = useMemo(
-    () => items.filter((g) => !g.is_video).map((g) => ({ src: mediaUrl(g.image), alt: l(g.caption), caption: l(g.caption) || undefined })),
+  const slides: LightboxItem[] = useMemo(
+    () => items.map((g) => ({
+      src: g.is_video ? '' : mediaUrl(g.image),
+      videoSrc: g.is_video ? mediaUrl(g.video_url || g.image) : null,
+      alt: l(g.caption),
+      caption: l(g.caption) || undefined,
+    })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [items, lang],
   );
 
   const [open, setOpen] = useState(false);
   const [idx, setIdx] = useState(0);
-  const openImage = (img: string) => {
-    const i = photoSlides.findIndex((s) => s.src === mediaUrl(img));
-    if (i >= 0) {
-      setIdx(i);
-      setOpen(true);
-    }
-  };
+  const openItem = (index: number) => { setIdx(index); setOpen(true); };
 
   if (!cat) {
     return (
@@ -103,13 +102,19 @@ export default function GalleryCategory() {
               const caption = l(g.caption);
               const inner = (
                 <>
-                  <img
+                  {isVideo ? <video
+                    src={mediaUrl(g.video_url || g.image)}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    className="w-full object-cover transition duration-700 ease-ds group-hover:scale-[1.05]"
+                  /> : <img
                     {...imgAttrs(mediaUrl(g.image), '(min-width:1280px) 25vw, (min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw', 640)}
                     alt={caption}
                     loading="lazy"
                     decoding="async"
                     className="w-full object-cover transition duration-700 ease-ds group-hover:scale-[1.05]"
-                  />
+                  />}
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/70 to-transparent opacity-0 transition duration-500 group-hover:opacity-100" />
                   {caption ? (
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-2 p-4 text-[12px] font-bold uppercase tracking-[0.12em] text-paper opacity-0 transition duration-500 group-hover:translate-y-0 group-hover:opacity-100">
@@ -133,15 +138,9 @@ export default function GalleryCategory() {
                   viewport={{ once: true, amount: 0.1 }}
                   transition={reduced ? { duration: 0 } : { ...transitionBase, delay: Math.min((i % 8) * 0.04, 0.3) }}
                 >
-                  {isVideo ? (
-                    <a href={mediaUrl(g.video_url)} target="_blank" rel="noopener noreferrer" className={cls} aria-label={caption || 'video'}>
-                      {inner}
-                    </a>
-                  ) : (
-                    <button type="button" onClick={() => openImage(g.image)} className={`${cls} text-left`} aria-label={caption || 'photo'}>
-                      {inner}
-                    </button>
-                  )}
+                  <button type="button" onClick={() => openItem(i)} className={`${cls} text-left`} aria-label={caption || (isVideo ? 'video' : 'photo')}>
+                    {inner}
+                  </button>
                 </motion.div>
               );
             })}
@@ -155,7 +154,7 @@ export default function GalleryCategory() {
         </div>
       </section>
 
-      <Lightbox open={open} onClose={() => setOpen(false)} items={photoSlides} index={idx} onIndexChange={setIdx} />
+      <Lightbox open={open} onClose={() => setOpen(false)} items={slides} index={idx} onIndexChange={setIdx} />
     </>
   );
 }
