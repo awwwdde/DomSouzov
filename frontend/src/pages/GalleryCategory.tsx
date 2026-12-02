@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Play } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
@@ -47,7 +47,14 @@ export default function GalleryCategory() {
   const [open, setOpen] = useState(false);
   const [idx, setIdx] = useState(0);
   const [aspectRatios, setAspectRatios] = useState<Record<number, number>>({});
+  const [viewportWidth, setViewportWidth] = useState(1024);
   const openItem = (index: number) => { setIdx(index); setOpen(true); };
+  useEffect(() => {
+    const updateWidth = () => setViewportWidth(window.innerWidth);
+    updateWidth();
+    window.addEventListener('resize', updateWidth);
+    return () => window.removeEventListener('resize', updateWidth);
+  }, []);
   const setMediaAspect = (id: number, width: number, height: number) => {
     if (!width || !height) return;
     const ratio = width / height;
@@ -108,6 +115,9 @@ export default function GalleryCategory() {
               const isVideo = !!g.is_video && !!(g.video_url || g.image);
               const caption = l(g.caption);
               const aspectRatio = aspectRatios[g.id] || 16 / 9;
+              const mediaHeight = viewportWidth >= 1024 ? 360 : viewportWidth >= 640 ? 280 : 220;
+              const availableWidth = viewportWidth >= 768 ? viewportWidth - 96 : viewportWidth - 40;
+              const mediaWidth = Math.max(1, Math.min(Math.round(mediaHeight * aspectRatio), availableWidth));
               const imageSizes = `(min-width:1024px) ${Math.round(360 * aspectRatio)}px, (min-width:640px) ${Math.round(280 * aspectRatio)}px, ${Math.round(220 * aspectRatio)}px`;
               const inner = (
                 <>
@@ -148,7 +158,7 @@ export default function GalleryCategory() {
                   whileInView="show"
                   viewport={{ once: true, amount: 0.1 }}
                   className="shrink-0"
-                  style={{ aspectRatio }}
+                  style={{ width: mediaWidth }}
                   transition={reduced ? { duration: 0 } : { ...transitionBase, delay: Math.min((i % 8) * 0.04, 0.3) }}
                 >
                   <button type="button" onClick={() => openItem(i)} className={`${cls} text-left`} aria-label={caption || (isVideo ? 'video' : 'photo')}>
