@@ -46,7 +46,13 @@ export default function GalleryCategory() {
 
   const [open, setOpen] = useState(false);
   const [idx, setIdx] = useState(0);
+  const [aspectRatios, setAspectRatios] = useState<Record<number, number>>({});
   const openItem = (index: number) => { setIdx(index); setOpen(true); };
+  const setMediaAspect = (id: number, width: number, height: number) => {
+    if (!width || !height) return;
+    const ratio = width / height;
+    setAspectRatios((current) => current[id] === ratio ? current : { ...current, [id]: ratio });
+  };
 
   if (!cat) {
     return (
@@ -97,10 +103,12 @@ export default function GalleryCategory() {
             {tx('gallery_empty')}
           </p>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="flex flex-wrap items-start gap-4">
             {items.map((g, i) => {
               const isVideo = !!g.is_video && !!(g.video_url || g.image);
               const caption = l(g.caption);
+              const aspectRatio = aspectRatios[g.id] || 16 / 9;
+              const imageSizes = `(min-width:1024px) ${Math.round(360 * aspectRatio)}px, (min-width:640px) ${Math.round(280 * aspectRatio)}px, ${Math.round(220 * aspectRatio)}px`;
               const inner = (
                 <>
                   {isVideo ? <video
@@ -108,12 +116,14 @@ export default function GalleryCategory() {
                     muted
                     playsInline
                     preload="metadata"
+                    onLoadedMetadata={(e) => setMediaAspect(g.id, e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
                     className="absolute inset-0 h-full w-full object-cover transition duration-700 ease-ds group-hover:scale-[1.05]"
                   /> : <img
-                    {...imgAttrs(mediaUrl(g.image), '(min-width:1280px) 25vw, (min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw', 640)}
+                    {...imgAttrs(mediaUrl(g.image), imageSizes, Math.round(360 * aspectRatio))}
                     alt={caption}
                     loading="lazy"
                     decoding="async"
+                    onLoad={(e) => setMediaAspect(g.id, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
                     className="absolute inset-0 h-full w-full object-cover transition duration-700 ease-ds group-hover:scale-[1.05]"
                   />}
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/70 to-transparent opacity-0 transition duration-500 group-hover:opacity-100" />
@@ -129,7 +139,7 @@ export default function GalleryCategory() {
                   ) : null}
                 </>
               );
-              const cls = 'group relative block aspect-[4/3] w-full overflow-hidden border border-line bg-paper-soft';
+              const cls = 'group relative block h-[220px] shrink-0 overflow-hidden border border-line bg-paper-soft sm:h-[280px] lg:h-[360px]';
               return (
                 <motion.div
                   key={g.id}
@@ -137,6 +147,8 @@ export default function GalleryCategory() {
                   initial="hidden"
                   whileInView="show"
                   viewport={{ once: true, amount: 0.1 }}
+                  className="shrink-0"
+                  style={{ aspectRatio }}
                   transition={reduced ? { duration: 0 } : { ...transitionBase, delay: Math.min((i % 8) * 0.04, 0.3) }}
                 >
                   <button type="button" onClick={() => openItem(i)} className={`${cls} text-left`} aria-label={caption || (isVideo ? 'video' : 'photo')}>
