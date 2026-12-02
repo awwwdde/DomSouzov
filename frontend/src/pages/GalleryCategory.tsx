@@ -90,14 +90,14 @@ export default function GalleryCategory() {
         </p>
       </RevealSection>
 
-      {/* MASONRY */}
+      {/* Адаптивная сетка с одинаковым форматом карточек */}
       <section className="px-5 py-12 md:px-12 md:py-16">
         {items.length === 0 ? (
           <p className="border-y border-line py-16 text-center text-sm text-muted">
             {tx('gallery_empty')}
           </p>
         ) : (
-          <div className="gap-4 columns-1 sm:columns-2 lg:columns-3 xl:columns-4 [&>*]:mb-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {items.map((g, i) => {
               const isVideo = !!g.is_video && !!(g.video_url || g.image);
               const caption = l(g.caption);
@@ -108,13 +108,13 @@ export default function GalleryCategory() {
                     muted
                     playsInline
                     preload="metadata"
-                    className="w-full object-cover transition duration-700 ease-ds group-hover:scale-[1.05]"
+                    className="absolute inset-0 h-full w-full object-cover transition duration-700 ease-ds group-hover:scale-[1.05]"
                   /> : <img
                     {...imgAttrs(mediaUrl(g.image), '(min-width:1280px) 25vw, (min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw', 640)}
                     alt={caption}
                     loading="lazy"
                     decoding="async"
-                    className="w-full object-cover transition duration-700 ease-ds group-hover:scale-[1.05]"
+                    className="absolute inset-0 h-full w-full object-cover transition duration-700 ease-ds group-hover:scale-[1.05]"
                   />}
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/70 to-transparent opacity-0 transition duration-500 group-hover:opacity-100" />
                   {caption ? (
@@ -129,7 +129,7 @@ export default function GalleryCategory() {
                   ) : null}
                 </>
               );
-              const cls = 'group relative block w-full break-inside-avoid overflow-hidden border border-line bg-paper-soft';
+              const cls = 'group relative block aspect-[4/3] w-full overflow-hidden border border-line bg-paper-soft';
               return (
                 <motion.div
                   key={g.id}

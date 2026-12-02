@@ -36,6 +36,7 @@ export default function AdminGallery() {
   const [coverBusy, setCoverBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const coverRef = useRef<HTMLInputElement>(null);
+  const dragIndexRef = useRef<number | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -58,6 +59,22 @@ export default function AdminGallery() {
     [photos, activeId],
   );
   const countByCat = (id: number) => photos.filter((p) => p.category_id === id).length;
+
+  const movePhoto = async (from: number, to: number) => {
+    if (from === to || to < 0 || to >= activePhotos.length) return;
+    const reordered = [...activePhotos];
+    const [moved] = reordered.splice(from, 1);
+    reordered.splice(to, 0, moved);
+    const updates = reordered.map((photo, index) => ({ ...photo, sort_order: index + 1 }));
+    const byId = new Map(updates.map((photo) => [photo.id, photo]));
+    setPhotos((current) => current.map((photo) => byId.get(photo.id) || photo));
+    try {
+      await Promise.all(updates.map((photo) => adminApi.updateGallery(photo.id, photo)));
+    } catch (e) {
+      alert(e instanceof Error ? e.message : 'Не удалось сохранить порядок');
+      await load();
+    }
+  };
 
   const addBlock = async () => {
     const name_ru = window.prompt('Название блока (RU):', '')?.trim();
@@ -87,7 +104,8 @@ export default function AdminGallery() {
     if (!files || !active) return;
     setUploading(true);
     try {
-      for (const file of Array.from(files)) {
+      const startOrder = activePhotos.reduce((max, photo) => Math.max(max, photo.sort_order ?? 0), 0) + 1;
+      for (const [index, file] of Array.from(files).entries()) {
         const url = await adminApi.uploadFile(file);
         const isVideo = file.type.startsWith('video/') || /\.(mp4|webm|ogg|mov|m4v|avi|mkv)$/i.test(file.name);
         await adminApi.createGallery({
@@ -100,7 +118,7 @@ export default function AdminGallery() {
           category_ru: active.name_ru,
           category_en: active.name_en,
           is_active: true,
-          sort_order: 0,
+          sort_order: startOrder + index,
         });
       }
       await load();
@@ -280,9 +298,30 @@ export default function AdminGallery() {
               {activePhotos.map((p) => {
                 const isCover = active.cover_image === p.image;
                 return (
-                  <div key={p.id} className="overflow-hidden rounded-2xl border border-line bg-paper">
+                  <div
+                    key={p.id}
+                    draggable
+                    onDragStart={(e) => {
+                      dragIndexRef.current = activePhotos.findIndex((photo) => photo.id === p.id);
+                      e.dataTransfer.effectAllowed = 'move';
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'move';
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      if (dragIndexRef.current !== null) void movePhoto(dragIndexRef.current, activePhotos.findIndex((photo) => photo.id === p.id));
+                      dragIndexRef.current = null;
+                    }}
+                    onDragEnd={() => { dragIndexRef.current = null; }}
+                    className="group cursor-move select-none overflow-hidden rounded-2xl border border-line bg-paper"
+                  >
                     <div className="relative aspect-[4/3]">
-                      {p.is_video ? <video src={p.video_url || p.image} muted playsInline preload="metadata" className="h-full w-full object-cover" /> : <img src={p.image} alt="" className="h-full w-full object-cover" />}
+                      {p.is_video ? <video src={p.video_url || p.image} muted playsInline preload="metadata" className="h-full w-full object-cover" /> : <img src={p.image} alt="" draggable={false} className="h-full w-full object-cover" />}
+                      <span className="absolute bottom-2 left-2 rounded bg-ink/80 px-2 py-1 text-[10px] font-bold tabular-nums text-paper">
+                        {activePhotos.findIndex((photo) => photo.id === p.id) + 1}
+                      </span>
                       <div className="absolute right-2 top-2 flex gap-1.5">
                         <button
                           type="button"
