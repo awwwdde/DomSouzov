@@ -165,6 +165,30 @@ export const adminApi = {
   // Upload
   uploadFile: async (file: File): Promise<string> => {
     try {
+      if (file.type.startsWith('video/') || /\.(mp4|webm|ogg|mov|m4v|avi|mkv)$/i.test(file.name)) {
+        const uploadId = crypto.randomUUID();
+        const partBytes = 8 * 1024 * 1024;
+        const totalParts = Math.ceil(file.size / partBytes);
+        for (let partIndex = 0; partIndex < totalParts; partIndex += 1) {
+          const form = new FormData();
+          form.append('upload_id', uploadId);
+          form.append('part_index', String(partIndex));
+          form.append('file', file.slice(partIndex * partBytes, Math.min(file.size, (partIndex + 1) * partBytes)), file.name);
+          await api.post('/admin/upload/video-part', form, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+          });
+        }
+        const finish = new FormData();
+        finish.append('upload_id', uploadId);
+        finish.append('filename', file.name);
+        finish.append('content_type', file.type || 'application/octet-stream');
+        finish.append('file_size', String(file.size));
+        finish.append('total_parts', String(totalParts));
+        const result = await api.post('/admin/upload/video-finish', finish, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        return result.data.url;
+      }
       const form = new FormData();
       form.append('file', file);
       const r = await api.post('/admin/upload', form, {

@@ -21,6 +21,26 @@ class MediaFile(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
+class ChunkedMediaUpload(Base):
+    """Метаданные видео, принятого по частям для обхода лимитов прокси."""
+    __tablename__ = "chunked_media_uploads"
+    id = Column(Integer, primary_key=True)
+    upload_id = Column(String, unique=True, nullable=False, index=True)
+    filename = Column(String, unique=True, nullable=False, index=True)
+    content_type = Column(String, nullable=False)
+    size = Column(Integer, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class ChunkedMediaPart(Base):
+    __tablename__ = "chunked_media_parts"
+    id = Column(Integer, primary_key=True)
+    upload_id = Column(String, nullable=False, index=True)
+    part_index = Column(Integer, nullable=False)
+    data = Column(LargeBinary, nullable=False)
+    size = Column(Integer, nullable=False)
+
+
 class MediaVariant(Base):
     """Кэш уменьшенных копий изображений (ресайз «на лету» по ?w=).
 

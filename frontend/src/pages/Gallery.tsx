@@ -23,19 +23,20 @@ export default function Gallery() {
 
   const l = (obj?: { ru: string; en: string }) => (obj ? obj[lang] || obj.ru : '');
 
-  // Блоки = категории из админки, у которых есть хотя бы одно фото.
+  // Показываем все категории, в том числе пустые и содержащие только видео.
   const blocks = useMemo(() => {
     return categories
       .map((c) => {
-        const photos = items.filter((g) => g.image && !g.is_video && g.category_id === c.id);
+        const categoryItems = items.filter((g) => g.category_id === c.id && (g.image || g.video_url));
+        const photos = categoryItems.filter((g) => !g.is_video && g.image);
+        const video = categoryItems.find((g) => g.is_video);
         return {
           c,
-          coverVideo: c.cover_video || '',
+          coverVideo: c.cover_video || video?.video_url || (video?.is_video ? video.image : '') || '',
           cover: c.cover_image || photos[0]?.image || '',
-          count: photos.length,
+          count: categoryItems.length,
         };
       })
-      .filter((b) => b.count > 0)
       .sort((a, b) => a.c.order - b.c.order);
   }, [categories, items]);
 
@@ -67,8 +68,6 @@ export default function Gallery() {
                     src={mediaUrl(coverVideo)}
                     poster={cover ? mediaUrl(cover) : undefined}
                     muted
-                    autoPlay
-                    loop
                     playsInline
                     preload="metadata"
                     className="absolute inset-0 h-full w-full object-cover transition duration-[900ms] ease-ds group-hover:scale-[1.06]"
@@ -81,7 +80,11 @@ export default function Gallery() {
                     decoding="async"
                     className="absolute inset-0 h-full w-full object-cover transition duration-[900ms] ease-ds group-hover:scale-[1.06]"
                   />
-                ) : null}
+                ) : (
+                  <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-paper-soft via-paper to-paper-soft">
+                    <span className="font-heading text-5xl font-bold uppercase tracking-[0.12em] text-ink/10">ДС</span>
+                  </div>
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/20 to-transparent transition duration-500 group-hover:from-ink/90" />
                 <div className="relative z-[1] flex items-end justify-between gap-4 p-6">
                   <div>
@@ -89,7 +92,9 @@ export default function Gallery() {
                       {l(c.name)}
                     </span>
                     <span className="mt-2 inline-block text-[11px] font-bold uppercase tracking-[0.18em] text-paper/70">
-                      {count} {lang === 'ru' ? photoWord(count) : count === 1 ? 'photo' : 'photos'}
+                      {count === 0
+                        ? (lang === 'ru' ? 'Пока нет материалов' : 'No media yet')
+                        : `${count} ${lang === 'ru' ? mediaWord(count) : count === 1 ? 'item' : 'items'}`}
                     </span>
                   </div>
                   <span
@@ -108,10 +113,10 @@ export default function Gallery() {
   );
 }
 
-function photoWord(n: number): string {
+function mediaWord(n: number): string {
   const mod10 = n % 10;
   const mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return 'снимок';
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return 'снимка';
-  return 'снимков';
+  if (mod10 === 1 && mod100 !== 11) return 'материал';
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return 'материала';
+  return 'материалов';
 }

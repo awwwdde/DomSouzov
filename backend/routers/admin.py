@@ -2,7 +2,9 @@
 import os
 import re
 import uuid
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Request
+import mimetypes
+from sqlalchemy import func
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Request, Form
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from typing import List
@@ -22,6 +24,8 @@ from models import (
     AboutScatteredPhoto,
     AboutTimelineEvent,
     MediaFile,
+    ChunkedMediaUpload,
+    ChunkedMediaPart,
     OrganizerRequest,
     Review,
 )
@@ -49,6 +53,8 @@ import filetypes
 import aiofiles
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
+
+VIDEO_PART_BYTES = 8 * 1024 * 1024
 
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"}
 ALLOWED_VIDEO_TYPES = {
@@ -244,6 +250,80 @@ async def upload_file(
     db.commit()
 
     return {"url": f"/uploads/{filename}"}
+
+
+@router.post("/upload/video-part")
+async def upload_video_part(
+    upload_id: str = Form(...),
+    part_index: int = Form(...),
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    _: AdminUser = Depends(get_current_admin),
+):
+    """Принимает маленькую часть видео, чтобы не держать весь ролик в памяти."""
+    try:
+        upload_id = str(uuid.UUID(upload_id))
+    except ValueError:
+        raise HTTPException(400, "Некорректный идентификатор загрузки")
+    if part_index < 0:
+        raise HTTPException(400, "Некорректный номер части")
+    data = await file.read(VIDEO_PART_BYTES + 1)
+    if not data or len(data) > VIDEO_PART_BYTES:
+        raise HTTPException(413, "Размер части видео превышает лимит")
+    db.query(ChunkedMediaPart).filter_by(upload_id=upload_id, part_index=part_index).delete()
+    db.add(ChunkedMediaPart(upload_id=upload_id, part_index=part_index, data=data, size=len(data)))
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/upload/video-finish")
+def finish_video_upload(
+    upload_id: str = Form(...),
+    filename: str = Form(...),
+    content_type: str = Form(...),
+    file_size: int = Form(...),
+    total_parts: int = Form(...),
+    db: Session = Depends(get_db),
+    _: AdminUser = Depends(get_current_admin),
+):
+    try:
+        upload_id = str(uuid.UUID(upload_id))
+    except ValueError:
+        raise HTTPException(400, "Некорректный идентификатор загрузки")
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    content_type = content_type or mimetypes.guess_type(filename)[0] or "application/octet-stream"
+    if ext not in ALLOWED_VIDEO_EXTENSIONS:
+        raise HTTPException(400, "Неподдерживаемый формат видео")
+    if content_type not in ALLOWED_VIDEO_TYPES:
+        content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+    if content_type not in ALLOWED_VIDEO_TYPES:
+        raise HTTPException(400, "Не удалось определить тип видео")
+    if file_size <= 0 or file_size > app_settings.MAX_VIDEO_UPLOAD_MB * 1024 * 1024:
+        raise HTTPException(413, f"Максимальный размер видео — {app_settings.MAX_VIDEO_UPLOAD_MB} МБ")
+    parts_query = db.query(ChunkedMediaPart).filter_by(upload_id=upload_id)
+    part_stats = parts_query.with_entities(
+        func.count(ChunkedMediaPart.id),
+        func.sum(ChunkedMediaPart.size),
+        func.min(ChunkedMediaPart.part_index),
+        func.max(ChunkedMediaPart.part_index),
+    ).one()
+    if part_stats[0] != total_parts or part_stats[2] != 0 or part_stats[3] != total_parts - 1:
+        raise HTTPException(400, "Не все части видео загружены")
+    if part_stats[1] != file_size:
+        raise HTTPException(400, "Размер загруженного видео не совпадает с исходным")
+    first_part = parts_query.filter_by(part_index=0).with_entities(ChunkedMediaPart.data).first()
+    first_bytes = bytes(first_part[0][:512]) if first_part else b""
+    if not filetypes.sniff_matches(ext, first_bytes[:64]):
+        raise HTTPException(400, f"Содержимое файла не соответствует расширению .{ext}")
+    stored_name = f"{uuid.uuid4().hex}.{ext}"
+    db.add(ChunkedMediaUpload(
+        upload_id=upload_id,
+        filename=stored_name,
+        content_type=content_type,
+        size=file_size,
+    ))
+    db.commit()
+    return {"url": f"/uploads/{stored_name}"}
 
 
 # ──────────── ORGANIZER REQUESTS (заявки с формы «Организаторам») ────────────

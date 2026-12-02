@@ -4,7 +4,7 @@ import re
 import sys
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, Response, PlainTextResponse, HTMLResponse
+from fastapi.responses import FileResponse, Response, PlainTextResponse, HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 # Ensure imports always resolve to this local backend folder first.
@@ -16,7 +16,7 @@ from sqlalchemy import text as _sql_text
 from config import settings
 from database import engine, Base, SessionLocal
 from migrate_db import migrate_sqlite, seed_default_tags, seed_default_documents
-from models import MediaFile, MediaVariant
+from models import MediaFile, MediaVariant, ChunkedMediaUpload, ChunkedMediaPart
 from routers import public, admin
 import seo
 
@@ -115,6 +115,7 @@ _RANGE_RE = re.compile(r"bytes=(\d*)-(\d*)")
 # Размер отдаваемого куска: открытые/большие Range-запросы режем чанками, чтобы
 # не вытаскивать из БД весь видеофайл и быстро стартовать воспроизведение.
 _STREAM_CHUNK = 2 * 1024 * 1024  # 2 МБ
+_UPLOAD_PART_BYTES = 8 * 1024 * 1024
 _IS_SQLITE = settings.DATABASE_URL.startswith("sqlite")
 
 
@@ -131,6 +132,33 @@ def _read_blob_slice(db, media_id: int, start: int, length: int) -> bytes:
     if not row or row[0] is None:
         return b""
     return bytes(row[0])
+
+
+def _read_chunked_slice(db, upload_id: str, start: int, length: int) -> bytes:
+    """Собирает небольшой диапазон видео из затронутых частей БД."""
+    if length <= 0:
+        return b""
+    first = start // _UPLOAD_PART_BYTES
+    last = (start + length - 1) // _UPLOAD_PART_BYTES
+    rows = (
+        db.query(ChunkedMediaPart.part_index, ChunkedMediaPart.data)
+        .filter(
+            ChunkedMediaPart.upload_id == upload_id,
+            ChunkedMediaPart.part_index >= first,
+            ChunkedMediaPart.part_index <= last,
+        )
+        .order_by(ChunkedMediaPart.part_index)
+        .all()
+    )
+    result = bytearray()
+    end = start + length
+    for part_index, data in rows:
+        part_start = part_index * _UPLOAD_PART_BYTES
+        left = max(start, part_start) - part_start
+        right = min(end, part_start + len(data)) - part_start
+        if right > left:
+            result.extend(data[left:right])
+    return bytes(result)
 
 
 # ── Ресайз изображений «на лету» ─────────────────────────────────────────────
@@ -298,6 +326,69 @@ def serve_upload(filename: str, request: Request):
             # при неудаче — обычная отдача оригинала ниже
     db = SessionLocal()
     try:
+        chunked = (
+            db.query(ChunkedMediaUpload)
+            .filter(ChunkedMediaUpload.filename == filename)
+            .first()
+        )
+        if chunked is not None:
+            media_type = chunked.content_type or "application/octet-stream"
+            size = chunked.size
+            base_headers = {
+                "Cache-Control": "public, max-age=31536000, immutable",
+                "Accept-Ranges": "bytes",
+                "Content-Security-Policy": "sandbox",
+                "X-Content-Type-Options": "nosniff",
+            }
+            range_header = request.headers.get("range")
+            if range_header:
+                mr = _RANGE_RE.match(range_header.strip())
+                if mr:
+                    start_s, end_s = mr.group(1), mr.group(2)
+                    if start_s == "" and end_s:
+                        n = int(end_s)
+                        start, end = max(0, size - n), size - 1
+                    elif start_s:
+                        start = int(start_s)
+                        end = int(end_s) if end_s else size - 1
+                    else:
+                        start, end = 0, size - 1
+                    if start >= size:
+                        return Response(status_code=416, headers={**base_headers, "Content-Range": f"bytes */{size}"})
+                    end = min(end, size - 1, start + _STREAM_CHUNK - 1)
+                    body = _read_chunked_slice(db, chunked.upload_id, start, end - start + 1)
+                    return Response(
+                        content=body,
+                        status_code=206,
+                        media_type=media_type,
+                        headers={
+                            **base_headers,
+                            "Content-Range": f"bytes {start}-{start + len(body) - 1}/{size}",
+                            "Content-Length": str(len(body)),
+                        },
+                    )
+
+            upload_id = chunked.upload_id
+            def stream_parts():
+                stream_db = SessionLocal()
+                try:
+                    stream_query = (
+                        stream_db.query(ChunkedMediaPart.data)
+                        .filter(ChunkedMediaPart.upload_id == upload_id)
+                        .order_by(ChunkedMediaPart.part_index)
+                        .yield_per(1)
+                    )
+                    for (data,) in stream_query:
+                        yield bytes(data)
+                finally:
+                    stream_db.close()
+
+            return StreamingResponse(
+                stream_parts(),
+                media_type=media_type,
+                headers={**base_headers, "Content-Length": str(size)},
+            )
+
         # Тянем только метаданные (id/тип/размер) — без самого блоба.
         meta = (
             db.query(MediaFile.id, MediaFile.content_type, MediaFile.size)

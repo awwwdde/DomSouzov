@@ -28,9 +28,10 @@ export default function GalleryCategory() {
   const catName = cat ? l(cat.name) : '';
 
   const items = useMemo(
-    () => (cat ? gallery.filter((g) => g.image && g.category_id === cat.id) : []),
+    () => (cat ? gallery.filter((g) => (g.image || g.video_url) && g.category_id === cat.id) : []),
     [gallery, cat],
   );
+  const seoImage = items.find((item) => !item.is_video && item.image)?.image;
 
   const slides: LightboxItem[] = useMemo(
     () => items.map((g) => ({
@@ -68,7 +69,7 @@ export default function GalleryCategory() {
         title={`${catName} — Галерея · Дом Союзов`}
         description={lang === 'ru' ? `${catName}: фотографии Дома Союзов.` : `${catName}: photographs of the House of Unions.`}
         path={`gallery/${cat.slug}`}
-        image={items[0]?.image ? mediaUrl(items[0].image) : undefined}
+        image={seoImage ? mediaUrl(seoImage) : undefined}
         lang={lang}
       />
 
@@ -85,7 +86,7 @@ export default function GalleryCategory() {
           </h1>
         </div>
         <p className="self-end text-[11px] font-bold uppercase tracking-[0.18em] text-muted">
-          {items.length} {lang === 'ru' ? 'снимков' : 'photos'}
+          {items.length} {lang === 'ru' ? mediaWord(items.length) : items.length === 1 ? 'item' : 'items'}
         </p>
       </RevealSection>
 
@@ -98,7 +99,7 @@ export default function GalleryCategory() {
         ) : (
           <div className="gap-4 columns-1 sm:columns-2 lg:columns-3 xl:columns-4 [&>*]:mb-4">
             {items.map((g, i) => {
-              const isVideo = !!g.is_video && !!g.video_url;
+              const isVideo = !!g.is_video && !!(g.video_url || g.image);
               const caption = l(g.caption);
               const inner = (
                 <>
@@ -157,4 +158,12 @@ export default function GalleryCategory() {
       <Lightbox open={open} onClose={() => setOpen(false)} items={slides} index={idx} onIndexChange={setIdx} />
     </>
   );
+}
+
+function mediaWord(n: number): string {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return 'материал';
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return 'материала';
+  return 'материалов';
 }
