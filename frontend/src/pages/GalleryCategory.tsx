@@ -151,20 +151,21 @@ export default function GalleryCategory() {
               );
               const cls = 'group relative block h-[220px] shrink-0 overflow-hidden border border-line bg-paper-soft sm:h-[280px] lg:h-[360px]';
               return (
-                <motion.div
+                <motion.button
+                  type="button"
+                  onClick={() => openItem(i)}
+                  className={`${cls} text-left`}
                   key={g.id}
                   variants={fadeUp(reduced)}
                   initial="hidden"
                   whileInView="show"
                   viewport={{ once: true, amount: 0.1 }}
-                  className="shrink-0"
                   style={{ width: mediaWidth }}
                   transition={reduced ? { duration: 0 } : { ...transitionBase, delay: Math.min((i % 8) * 0.04, 0.3) }}
+                  aria-label={caption || (isVideo ? 'video' : 'photo')}
                 >
-                  <button type="button" onClick={() => openItem(i)} className={`${cls} text-left`} aria-label={caption || (isVideo ? 'video' : 'photo')}>
-                    {inner}
-                  </button>
-                </motion.div>
+                  {inner}
+                </motion.button>
               );
             })}
           </div>
