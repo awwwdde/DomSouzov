@@ -1,3 +1,4 @@
+import MediaLibraryButton from '../../components/admin/MediaLibraryButton';
 import { useRef, useState } from 'react';
 import AdminCrudPage from '../../components/admin/AdminCrudPage';
 import ImageUpload from '../../components/admin/ImageUpload';
@@ -286,6 +287,7 @@ function BlogForm({ item, onSave, onCancel }: { item: unknown; onSave: () => voi
               </button>
             </div>
           ))}
+          <MediaLibraryButton multiple disabled={busy} onSelect={(items) => setMedia([...media, ...items.map((item) => ({ type: item.type, url: item.url }))])} />
           <label className="flex h-28 w-36 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-line bg-paper text-xs font-semibold text-ink transition hover:border-ink">
             {busy ? 'Загрузка…' : '+ Фото / видео'}
             <span className="text-[10px] font-normal text-muted">можно пачкой</span>

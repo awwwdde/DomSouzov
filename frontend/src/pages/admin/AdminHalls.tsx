@@ -1,3 +1,4 @@
+import MediaLibraryButton from '../../components/admin/MediaLibraryButton';
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import AdminCrudPage from '../../components/admin/AdminCrudPage';
@@ -315,6 +316,7 @@ function HallForm({ item, onSave, onCancel }: { item: unknown; onSave: () => voi
               </button>
             </div>
           ))}
+          <MediaLibraryButton kind="image" disabled={galBusy || gallery.length >= MAX_HALL_PHOTOS} onSelect={([item]) => setGallery([...gallery, item.url])} />
           {gallery.length < MAX_HALL_PHOTOS ? (
             <label className="flex h-24 w-32 cursor-pointer items-center justify-center rounded-lg border border-dashed border-line bg-paper text-xs font-semibold text-ink transition hover:border-ink">
               {galBusy ? '…' : '+ Фото'}
@@ -341,6 +343,7 @@ function HallForm({ item, onSave, onCancel }: { item: unknown; onSave: () => voi
               </button>
             </div>
           ))}
+          <MediaLibraryButton kind="image" disabled={schemeBusy || schemes.length >= MAX_HALL_SCHEMES} onSelect={([item]) => setSchemes([...schemes, item.url])} />
           {schemes.length < MAX_HALL_SCHEMES ? (
             <label className="flex h-28 w-40 cursor-pointer items-center justify-center rounded-lg border border-dashed border-line bg-paper text-xs font-semibold text-ink transition hover:border-ink">
               {schemeBusy ? '…' : '+ Схема'}
@@ -404,6 +407,7 @@ function HallForm({ item, onSave, onCancel }: { item: unknown; onSave: () => voi
                     {eqImgBusy === i ? '…' : b.image ? '+ Заменить' : '+ Фото'}
                     <input type="file" accept="image/*" className="hidden" onChange={(e) => uploadEqImage(i, e.target.files?.[0])} />
                   </label>
+                  <MediaLibraryButton kind="image" disabled={eqImgBusy === i} onSelect={([item]) => setEqField(i, 'image', item.url)} />
                   <span className="text-[11px] text-muted">Необязательно. Если задать — блок на сайте открывает это фото в модальном окне.</span>
                 </div>
               </div>

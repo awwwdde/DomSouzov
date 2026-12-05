@@ -17,6 +17,8 @@ def migrate_sqlite() -> None:
     bool_default = "BOOLEAN DEFAULT 0" if is_sqlite else "BOOLEAN DEFAULT FALSE"
 
     columns = [
+        ("media_files", "original_name", "VARCHAR"),
+        ("chunked_media_uploads", "original_name", "VARCHAR"),
         ("events", "has_ticket", bool_default),
         ("events", "ticket_url", "VARCHAR"),
         ("events", "is_pinned", bool_default),

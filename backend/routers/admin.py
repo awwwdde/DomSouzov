@@ -4,7 +4,7 @@ import re
 import uuid
 import mimetypes
 from sqlalchemy import func
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Request, Form
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Request, Form, Query
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from typing import List
@@ -176,6 +176,57 @@ def change_password(
     return {"ok": True, "access_token": token}
 
 
+# Only metadata is selected: listing the library never loads image/video blobs.
+@router.get("/media")
+def list_media(
+    q: str = Query("", max_length=200),
+    kind: str = Query("all", pattern="^(all|image|video)$"),
+    page: int = Query(1, ge=1),
+    limit: int = Query(50, ge=1, le=100),
+    db: Session = Depends(get_db),
+    _: AdminUser = Depends(get_current_admin),
+):
+    from sqlalchemy import union_all
+
+    def metadata(model):
+        return db.query(
+            model.filename.label("filename"),
+            func.coalesce(model.original_name, model.filename).label("name"),
+            model.content_type.label("content_type"),
+            model.size.label("size"),
+            model.created_at.label("created_at"),
+        ).statement
+
+    files = union_all(metadata(MediaFile), metadata(ChunkedMediaUpload)).subquery()
+    name = func.lower(files.c.filename)
+    is_image = name.regexp_match(r"\.(jpg|jpeg|png|webp|gif|svg)$")
+    is_video = name.regexp_match(r"\.(mp4|webm|ogg|mov|m4v|avi|mkv)$")
+    query = db.query(files).filter(is_image | is_video)
+    if kind == "image":
+        query = query.filter(is_image)
+    elif kind == "video":
+        query = query.filter(is_video)
+    query = query.order_by(files.c.created_at.desc(), files.c.filename)
+    search = q.strip()
+    if search and db.get_bind().dialect.name == "sqlite":
+        # SQLite's built-in lower()/LIKE are ASCII-only; keep Cyrillic search
+        # case-insensitive in local installations too. These rows contain metadata only.
+        matches = [r for r in query.all() if search.casefold() in r.name.casefold()]
+        total = len(matches)
+        rows = matches[(page - 1) * limit:page * limit]
+    else:
+        if search:
+            query = query.filter(func.lower(files.c.name).contains(search.lower(), autoescape=True))
+        total = query.count()
+        rows = query.offset((page - 1) * limit).limit(limit).all()
+    return {"total": total, "items": [
+        {"url": f"/uploads/{r.filename}", "name": r.name, "size": r.size,
+         "type": "video" if r.filename.rsplit(".", 1)[-1].lower() in ALLOWED_VIDEO_EXTENSIONS else "image",
+         "created_at": r.created_at}
+        for r in rows
+    ]}
+
+
 # ──────────── UPLOAD ────────────
 
 @router.post("/upload")
@@ -242,6 +293,7 @@ async def upload_file(
     db.add(
         MediaFile(
             filename=filename,
+            original_name=os.path.basename((file.filename or filename).replace("\\", "/")),
             content_type=content_type,
             data=content,
             size=len(content),
@@ -319,6 +371,7 @@ def finish_video_upload(
     db.add(ChunkedMediaUpload(
         upload_id=upload_id,
         filename=stored_name,
+        original_name=os.path.basename(filename.replace("\\", "/")),
         content_type=content_type,
         size=file_size,
     ))

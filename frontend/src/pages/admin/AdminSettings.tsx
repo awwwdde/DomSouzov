@@ -1,3 +1,4 @@
+import MediaLibraryButton from '../../components/admin/MediaLibraryButton';
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { LucideIcon } from 'lucide-react';
@@ -998,6 +999,9 @@ function FieldEditor({
           {field.hint ? <span className="w-full text-xs text-muted md:w-auto md:flex-1">{field.hint}</span> : null}
         </div>
 
+        <MediaLibraryButton kind={field.type} disabled={uploading} onSelect={([item]) => {
+          onChange('value_ru', item.url); onChange('value_en', item.url);
+        }} />
         <MediaPreview url={row.value_ru} type={field.type} />
 
         <div className="grid gap-3 md:grid-cols-[1fr_auto]">
@@ -1375,6 +1379,7 @@ function ListImageField({
           {busy ? '…' : 'Загрузить'}
           <input type="file" accept={ACCEPT_IMAGE} onChange={(e) => upload(e.target.files?.[0])} className="hidden" />
         </label>
+        <MediaLibraryButton kind="image" disabled={busy} onSelect={([item]) => onChange(item.url)} />
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import MediaLibraryButton from '../../components/admin/MediaLibraryButton';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Plus, Trash2 } from 'lucide-react';
@@ -60,21 +61,18 @@ function PhotosManager() {
 
   useEffect(load, []);
 
+  const addStoredPhoto = async (url: string) => {
+    const preset = LAYOUT_PRESETS[photos.length % LAYOUT_PRESETS.length];
+    await adminApi.createAboutPhoto({ image: url, caption_ru: '', caption_en: '', sort_order: photos.length + 1, is_active: true, ...preset });
+    load();
+  };
+
   const addPhoto = async (file: File | undefined) => {
     if (!file) return;
     setBusy(true);
     try {
       const url = await adminApi.uploadFile(file);
-      const preset = LAYOUT_PRESETS[photos.length % LAYOUT_PRESETS.length];
-      await adminApi.createAboutPhoto({
-        image: url,
-        caption_ru: '',
-        caption_en: '',
-        sort_order: photos.length + 1,
-        is_active: true,
-        ...preset,
-      });
-      load();
+      await addStoredPhoto(url);
     } catch (e) {
       alert(e instanceof Error ? e.message : 'Ошибка загрузки');
     } finally {
@@ -123,6 +121,7 @@ function PhotosManager() {
           {busy ? 'Загрузка…' : 'Добавить фото'}
           <input type="file" accept="image/*" className="hidden" onChange={(e) => addPhoto(e.target.files?.[0])} />
         </label>
+        <MediaLibraryButton kind="image" disabled={busy} onSelect={([item]) => addStoredPhoto(item.url)} />
       </div>
 
       <p className="max-w-2xl text-sm leading-6 text-muted">
@@ -321,6 +320,7 @@ function TimelineManager() {
                   {it.image ? 'Заменить фото' : 'Загрузить фото'}
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => uploadImage(idx, e.target.files?.[0])} />
                 </label>
+                <MediaLibraryButton kind="image" onSelect={([item]) => patch(idx, 'image', item.url)} />
                 <div className="flex items-center gap-2">
                   <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">Порядок</span>
                   <input type="number" className="w-20" value={it.sort_order} onChange={(e) => patch(idx, 'sort_order', Number(e.target.value))} />

@@ -102,6 +102,14 @@ export const adminLogout = () => {
 export const getMe = () =>
   api.get('/admin/me').then((r) => r.data);
 
+export interface MediaLibraryItem {
+  url: string;
+  name: string;
+  type: 'image' | 'video';
+  size: number;
+  created_at?: string;
+}
+
 // Admin CRUD
 export const adminApi = {
   // Settings
@@ -161,6 +169,9 @@ export const adminApi = {
   createPartner: (data: unknown) => api.post('/admin/partners', data).then((r) => r.data),
   updatePartner: (id: number, data: unknown) => api.put(`/admin/partners/${id}`, data).then((r) => r.data),
   deletePartner: (id: number) => api.delete(`/admin/partners/${id}`).then((r) => r.data),
+
+  getMedia: (params: { q?: string; kind?: string; page?: number }) =>
+    api.get<{ items: MediaLibraryItem[]; total: number }>('/admin/media', { params }).then((r) => r.data),
 
   // Upload
   uploadFile: async (file: File): Promise<string> => {

@@ -1,3 +1,4 @@
+import MediaLibraryButton from './MediaLibraryButton';
 import { useRef, useState } from 'react';
 import { ImagePlus } from 'lucide-react';
 import { adminApi } from '../../api/client';
@@ -81,6 +82,7 @@ export default function RichTextArea({
         {busy ? 'Загрузка…' : 'Фото в текст'}
         <input type="file" accept="image/*" className="hidden" onChange={onFile} />
       </label>
+      <MediaLibraryButton kind="image" disabled={busy} onSelect={([item]) => insertAtCursor(imageMarkdown(item.url))} />
     </div>
   );
 }

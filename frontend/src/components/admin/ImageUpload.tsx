@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { adminApi } from '../../api/client';
 import { Upload } from 'lucide-react';
+import MediaLibraryButton from './MediaLibraryButton';
 
 interface ImageUploadProps {
   value: string;
@@ -44,6 +45,7 @@ export default function ImageUpload({ value, onChange, label = 'Изображе
           {uploading ? 'Загрузка...' : 'ЗАГРУЗИТЬ ФАЙЛ'}
           <input type="file" accept="image/*" onChange={handleFile} className="hidden" />
         </label>
+        <MediaLibraryButton kind="image" disabled={uploading} onSelect={([item]) => onChange(item.url)} />
       </div>
     </div>
   );

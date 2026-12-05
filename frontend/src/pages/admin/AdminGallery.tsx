@@ -1,3 +1,4 @@
+import MediaLibraryButton from '../../components/admin/MediaLibraryButton';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Plus, Trash2, Upload, Pencil, Star, Images } from 'lucide-react';
 import { adminApi } from '../../api/client';
@@ -130,6 +131,21 @@ export default function AdminGallery() {
     }
   };
 
+  const addStoredMedia = async (items: import('../../api/client').MediaLibraryItem[]) => {
+    if (!active) return;
+    setUploading(true);
+    try {
+      const startOrder = activePhotos.reduce((max, photo) => Math.max(max, photo.sort_order ?? 0), 0) + 1;
+      for (const [index, item] of items.entries()) {
+        await adminApi.createGallery({
+          image: item.url, is_video: item.type === 'video', video_url: item.type === 'video' ? item.url : null,
+          caption_ru: '', caption_en: '', category_id: active.id, category_ru: active.name_ru,
+          category_en: active.name_en, is_active: true, sort_order: startOrder + index,
+        });
+      }
+    } finally { setUploading(false); await load(); }
+  };
+
   const deletePhoto = async (p: Photo) => {
     await adminApi.deleteGallery(p.id);
     setPhotos((prev) => prev.filter((x) => x.id !== p.id));
@@ -249,6 +265,7 @@ export default function AdminGallery() {
                 <Trash2 size={13} />
               </button>
             </div>
+            <MediaLibraryButton multiple disabled={uploading} onSelect={addStoredMedia} />
             <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-accent bg-accent px-5 text-[11px] font-bold uppercase tracking-[0.12em] text-white">
               {uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
               {uploading ? 'Загрузка…' : 'Загрузить фото или видео'}
@@ -280,6 +297,11 @@ export default function AdminGallery() {
                   {coverBusy ? 'Загрузка…' : 'Загрузить обложку'}
                   <input ref={coverRef} type="file" accept="image/*,video/*" className="hidden" onChange={(e) => uploadCover(e.target.files?.[0])} />
                 </label>
+                <MediaLibraryButton disabled={coverBusy} onSelect={async ([item]) => {
+                  const patch = item.type === 'video' ? { cover_video: item.url } : { cover_image: item.url, cover_video: null };
+                  await adminApi.updateGalleryCategory(active.id, { ...active, ...patch });
+                  setCats((prev) => prev.map((c) => c.id === active.id ? { ...c, ...patch } : c));
+                }} />
                 {active.cover_video ? (
                   <button type="button" onClick={clearCoverVideo} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line px-4 text-[11px] font-bold uppercase tracking-[0.1em] text-ink hover:border-error hover:text-error">
                     <Trash2 size={13} /> Убрать видео
@@ -291,7 +313,7 @@ export default function AdminGallery() {
 
           {activePhotos.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-line bg-paper p-10 text-center text-sm text-muted">
-              В этом блоке пока нет фото. Нажмите «Загрузить фото» (можно сразу несколько).
+              В этом блоке пока нет материалов. Загрузите фото или видео либо выберите их из медиатеки.
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">

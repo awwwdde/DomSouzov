@@ -15,6 +15,7 @@ class MediaFile(Base):
     __tablename__ = "media_files"
     id = Column(Integer, primary_key=True)
     filename = Column(String, unique=True, nullable=False, index=True)
+    original_name = Column(String, nullable=True)
     content_type = Column(String, nullable=False, default="application/octet-stream")
     data = Column(LargeBinary, nullable=False)
     size = Column(Integer, nullable=False, default=0)
@@ -27,6 +28,7 @@ class ChunkedMediaUpload(Base):
     id = Column(Integer, primary_key=True)
     upload_id = Column(String, unique=True, nullable=False, index=True)
     filename = Column(String, unique=True, nullable=False, index=True)
+    original_name = Column(String, nullable=True)
     content_type = Column(String, nullable=False)
     size = Column(Integer, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
