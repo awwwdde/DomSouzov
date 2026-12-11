@@ -98,7 +98,7 @@ function PartnerForm({ item, onSave, onCancel }: { item: unknown; onSave: () => 
       </div>
       <ImageUpload label="Логотип" value={form.logo} onChange={(url) => setForm((p) => ({ ...p, logo: url }))} />
       <p className="-mt-2 text-[11px] text-muted">
-        Поле логотипа на сайте — 152 × 48 px. Подойдёт SVG или прозрачный PNG в двойном размере (до 304 × 96 px).
+        Поле логотипа на сайте — до 240 × 88 px. Подойдёт SVG или прозрачный PNG в двойном размере (до 480 × 176 px).
         Обрежьте пустые поля внутри файла и сохраните пропорции знака.
       </p>
       <div className="grid gap-2">

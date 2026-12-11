@@ -1175,6 +1175,19 @@ function parseListRaw(raw: string): ListItem[] {
   }
 }
 
+function emailDomainHint(email: string): string {
+  const at = email.lastIndexOf('@');
+  if (at === -1) return '';
+  const labels = email.slice(at + 1).split('.');
+  if (labels.some((label) => /\p{Script=Latin}/u.test(label) && /\p{Script=Cyrillic}/u.test(label))) {
+    return 'В домене смешаны кириллица и латиница. Проверьте буквы после @.';
+  }
+  if (labels.some((label) => /^xn--/i.test(label))) {
+    return 'Домен записан в Punycode. Сверьте его с официальным адресом.';
+  }
+  return '';
+}
+
 function ListEditor({
   raw,
   itemFields,
@@ -1292,16 +1305,22 @@ function ListEditor({
                 const isBi = sf.bilingual !== false;
                 if (!isBi) {
                   const raw = typeof value === 'string' ? value : '';
+                  const isEmail = sf.type === 'email';
+                  const hint = isEmail ? emailDomainHint(raw) : '';
                   return (
-                    <div key={sf.key} className="grid gap-1.5">
+                    <label key={sf.key} className="grid gap-1.5">
                       <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">{sf.label}</span>
                       <input
-                        type={sf.type === 'email' ? 'email' : 'text'}
+                        type="text"
+                        inputMode={isEmail ? 'email' : undefined}
+                        autoCapitalize={isEmail ? 'none' : undefined}
+                        spellCheck={isEmail ? false : undefined}
                         value={raw}
                         onChange={(e) => updateItem(idx, { [sf.key]: e.target.value })}
                         className="min-h-10 w-full rounded-lg border border-line bg-white px-3 outline-none transition focus:border-ink"
                       />
-                    </div>
+                      {hint ? <span className="text-xs text-error">{hint}</span> : null}
+                    </label>
                   );
                 }
                 const bi = typeof value === 'object' && value ? value : { ru: '', en: '' };

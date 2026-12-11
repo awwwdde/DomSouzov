@@ -181,7 +181,7 @@ function PartnerItem({ partner, lang, showRole, copy }: {
   );
   const logo = logoSrc ? (
     <img
-      {...imgAttrs(logoSrc, '152px', 320)}
+      {...imgAttrs(logoSrc, '(min-width: 768px) 240px, 192px', 480)}
       alt={name}
       loading="lazy"
       decoding="async"
@@ -191,10 +191,10 @@ function PartnerItem({ partner, lang, showRole, copy }: {
   ) : (
     <span className="font-heading text-lg font-bold uppercase leading-tight">{name}</span>
   );
-  const cell = 'flex h-20 w-full items-center justify-center px-4 py-4 text-center';
+  const cell = 'flex h-24 w-full items-center justify-center px-2 py-3 text-center md:h-28';
 
   return (
-    <li className="w-[184px] shrink-0 text-center">
+    <li className="w-[208px] shrink-0 text-center md:w-[256px]">
       {href && /^https?:\/\//i.test(href) ? (
         <a
           href={href}
