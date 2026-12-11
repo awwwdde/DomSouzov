@@ -91,14 +91,14 @@ export default function Lightbox({ open, onClose, items, index, onIndexChange }:
       >
         {current.videoSrc ? (
           <video
+            key={current.videoSrc}
+            src={current.videoSrc}
             className="max-h-[90vh] max-w-[90vw]"
             controls
             playsInline
             poster={current.src || undefined}
             onClick={(e) => e.stopPropagation()}
-          >
-            <source src={current.videoSrc} />
-          </video>
+          />
         ) : (
           <img
             {...imgAttrs(current.src, '90vw', 1600)}

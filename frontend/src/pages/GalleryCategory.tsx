@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Play } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
@@ -9,6 +9,8 @@ import { RevealSection } from '../components/Reveal';
 import Lightbox, { type LightboxItem } from '../components/Lightbox';
 import { fadeUp, transitionBase, useReducedMotionActive } from '../lib/motion';
 import { imgAttrs } from '../lib/img';
+
+const PREVIEW_SIZES = '(min-width:768px) calc((100vw - 128px) / 3), (min-width:640px) calc((100vw - 72px) / 3), calc(100vw - 40px)';
 
 function mediaUrl(path: string | null | undefined) {
   if (!path) return '';
@@ -46,20 +48,7 @@ export default function GalleryCategory() {
 
   const [open, setOpen] = useState(false);
   const [idx, setIdx] = useState(0);
-  const [aspectRatios, setAspectRatios] = useState<Record<number, number>>({});
-  const [viewportWidth, setViewportWidth] = useState(1024);
   const openItem = (index: number) => { setIdx(index); setOpen(true); };
-  useEffect(() => {
-    const updateWidth = () => setViewportWidth(window.innerWidth);
-    updateWidth();
-    window.addEventListener('resize', updateWidth);
-    return () => window.removeEventListener('resize', updateWidth);
-  }, []);
-  const setMediaAspect = (id: number, width: number, height: number) => {
-    if (!width || !height) return;
-    const ratio = width / height;
-    setAspectRatios((current) => current[id] === ratio ? current : { ...current, [id]: ratio });
-  };
 
   if (!cat) {
     return (
@@ -80,7 +69,7 @@ export default function GalleryCategory() {
     <>
       <Seo
         title={`${catName} — Галерея · Дом Союзов`}
-        description={lang === 'ru' ? `${catName}: фотографии Дома Союзов.` : `${catName}: photographs of the House of Unions.`}
+        description={lang === 'ru' ? `${catName}: фото и видео Дома Союзов.` : `${catName}: photos and videos of the House of Unions.`}
         path={`gallery/${cat.slug}`}
         image={seoImage ? mediaUrl(seoImage) : undefined}
         lang={lang}
@@ -110,15 +99,14 @@ export default function GalleryCategory() {
             {tx('gallery_empty')}
           </p>
         ) : (
-          <div className="flex flex-wrap items-start gap-4">
+          <div
+            role="region"
+            aria-label={lang === 'ru' ? 'Материалы галереи' : 'Gallery media'}
+            className="grid grid-cols-1 gap-4 sm:grid-cols-3"
+          >
             {items.map((g, i) => {
               const isVideo = !!g.is_video && !!(g.video_url || g.image);
               const caption = l(g.caption);
-              const aspectRatio = aspectRatios[g.id] || 16 / 9;
-              const mediaHeight = viewportWidth >= 1024 ? 360 : viewportWidth >= 640 ? 280 : 220;
-              const availableWidth = viewportWidth >= 768 ? viewportWidth - 96 : viewportWidth - 40;
-              const mediaWidth = Math.max(1, Math.min(Math.round(mediaHeight * aspectRatio), availableWidth));
-              const imageSizes = `(min-width:1024px) ${Math.round(360 * aspectRatio)}px, (min-width:640px) ${Math.round(280 * aspectRatio)}px, ${Math.round(220 * aspectRatio)}px`;
               const inner = (
                 <>
                   {isVideo ? <video
@@ -126,14 +114,12 @@ export default function GalleryCategory() {
                     muted
                     playsInline
                     preload="metadata"
-                    onLoadedMetadata={(e) => setMediaAspect(g.id, e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
                     className="absolute inset-0 h-full w-full object-cover transition duration-700 ease-ds group-hover:scale-[1.05]"
                   /> : <img
-                    {...imgAttrs(mediaUrl(g.image), imageSizes, Math.round(360 * aspectRatio))}
+                    {...imgAttrs(mediaUrl(g.image), PREVIEW_SIZES, 768)}
                     alt={caption}
                     loading="lazy"
                     decoding="async"
-                    onLoad={(e) => setMediaAspect(g.id, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
                     className="absolute inset-0 h-full w-full object-cover transition duration-700 ease-ds group-hover:scale-[1.05]"
                   />}
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/70 to-transparent opacity-0 transition duration-500 group-hover:opacity-100" />
@@ -149,20 +135,18 @@ export default function GalleryCategory() {
                   ) : null}
                 </>
               );
-              const cls = 'group relative block h-[220px] shrink-0 overflow-hidden border border-line bg-paper-soft sm:h-[280px] lg:h-[360px]';
               return (
                 <motion.button
                   type="button"
                   onClick={() => openItem(i)}
-                  className={`${cls} text-left`}
+                  className="group relative block aspect-video w-full min-w-0 overflow-hidden border border-line bg-paper-soft text-left"
                   key={g.id}
                   variants={fadeUp(reduced)}
                   initial="hidden"
                   whileInView="show"
                   viewport={{ once: true, amount: 0.1 }}
-                  style={{ width: mediaWidth }}
-                  transition={reduced ? { duration: 0 } : { ...transitionBase, delay: Math.min((i % 8) * 0.04, 0.3) }}
-                  aria-label={caption || (isVideo ? 'video' : 'photo')}
+                  transition={reduced ? { duration: 0 } : { ...transitionBase, delay: (i % 3) * 0.04 }}
+                  aria-label={caption || (isVideo ? (lang === 'ru' ? 'Видео' : 'Video') : (lang === 'ru' ? 'Фото' : 'Photo'))}
                 >
                   {inner}
                 </motion.button>
