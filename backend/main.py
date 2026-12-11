@@ -216,17 +216,19 @@ def _load_original(filename: str):
 
 
 @_lru_cache(maxsize=512)
-def _build_resized(filename: str, width: int, webp: bool):
+def _build_resized(filename: str, width: int, webp: bool, trim_alpha: bool = False):
     """Возвращает (bytes, content_type) уменьшенной копии или None при неудаче."""
     if not _PIL_OK:
         return None
     ext = os.path.splitext(filename)[1].lower()
     if webp:
         fmt, out_type = "webp", "image/webp"
-    elif ext == ".png":
+    elif ext == ".png" or trim_alpha:
         fmt, out_type = "png", "image/png"
     else:
         fmt, out_type = "jpeg", "image/jpeg"
+
+    variant_fmt = f"{fmt}-trim-alpha" if trim_alpha else fmt
 
     # 1) durable-кэш в БД
     db = SessionLocal()
@@ -236,7 +238,7 @@ def _build_resized(filename: str, width: int, webp: bool):
             .filter(
                 MediaVariant.filename == filename,
                 MediaVariant.width == width,
-                MediaVariant.fmt == fmt,
+                MediaVariant.fmt == variant_fmt,
             )
             .first()
         )
@@ -257,6 +259,11 @@ def _build_resized(filename: str, width: int, webp: bool):
         except Exception:
             pass
         im = _PILImageOps.exif_transpose(im)  # учесть EXIF-ориентацию
+        if trim_alpha and ("A" in im.getbands() or "transparency" in im.info):
+            im = im.convert("RGBA")
+            bounds = im.getchannel("A").getbbox()
+            if bounds:
+                im = im.crop(bounds)
         if im.width > width:
             new_h = max(1, round(im.height * width / im.width))
             im = im.resize((width, new_h), _PILImage.LANCZOS)
@@ -282,7 +289,7 @@ def _build_resized(filename: str, width: int, webp: bool):
             MediaVariant(
                 filename=filename,
                 width=width,
-                fmt=fmt,
+                fmt=variant_fmt,
                 content_type=out_type,
                 data=body,
             )
@@ -309,7 +316,8 @@ def serve_upload(filename: str, request: Request):
             req_w = 0
         if req_w > 0:
             want_webp = "image/webp" in request.headers.get("accept", "")
-            built = _build_resized(filename, _snap_width(req_w), want_webp)
+            trim_alpha = request.query_params.get("trim") == "alpha" and ext in (".png", ".webp")
+            built = _build_resized(filename, _snap_width(req_w), want_webp, trim_alpha)
             if built is not None:
                 body, out_type = built
                 return Response(

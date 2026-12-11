@@ -42,6 +42,7 @@ export interface Event {
   ticket_widget?: boolean;
   ticket_widget_url?: string | null;
   age_rating?: string | null;
+  duration_minutes?: number | null;
   is_pinned?: boolean;
   pin_order?: number;
   gallery?: EventGalleryImage[];
@@ -165,6 +166,7 @@ export interface GalleryImage {
 export interface Partner {
   id: number;
   name: BilingualString;
+  role?: BilingualString;
   logo: string | null;
   url: string;
   sort_order: number;

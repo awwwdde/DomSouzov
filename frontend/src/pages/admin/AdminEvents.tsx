@@ -25,6 +25,7 @@ const EMPTY = {
   ticket_widget: false,
   ticket_widget_url: '',
   age_rating: '',
+  duration_minutes: '',
   is_featured: false,
   is_lead: false,
   is_active: true,
@@ -164,6 +165,7 @@ function EventForm({ item, onSave, onCancel }: { item: unknown; onSave: () => vo
     base.tags = base.tags || '';
     base.ticket_url = base.ticket_url || '';
     base.ticket_widget_url = base.ticket_widget_url || '';
+    base.duration_minutes = String(base.duration_minutes ?? '');
     return base;
   });
   // Новая запись без категории — показываем (и сохраняем) первую из списка.
@@ -253,7 +255,10 @@ function EventForm({ item, onSave, onCancel }: { item: unknown; onSave: () => vo
     e.preventDefault();
     setSaving(true);
     try {
-      const payload = { ...form };
+      const payload = {
+        ...form,
+        duration_minutes: form.duration_minutes ? Number(form.duration_minutes) : null,
+      };
       if (!payload.tag_ru && CATEGORIES[0]) {
         payload.tag_ru = CATEGORIES[0].ru;
         payload.tag_en = CATEGORIES[0].en;
@@ -579,13 +584,27 @@ function EventForm({ item, onSave, onCancel }: { item: unknown; onSave: () => vo
             </div>
           ) : null}
         </div>
-        <div className="grid w-40 gap-2">
-          <label>Возраст</label>
-          <select value={form.age_rating} onChange={set('age_rating')}>
-            {AGE_OPTIONS.map((a) => (
-              <option key={a} value={a}>{a || '—'}</option>
-            ))}
-          </select>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="grid gap-2">
+            Возраст
+            <select value={form.age_rating ?? ''} onChange={set('age_rating')}>
+              {AGE_OPTIONS.map((a) => (
+                <option key={a} value={a}>{a || '—'}</option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-2">
+            Продолжительность (в минутах)
+            <input
+              type="number"
+              min={1}
+              step={1}
+              value={form.duration_minutes}
+              onChange={set('duration_minutes')}
+              placeholder="Например, 90"
+              required={!form.id}
+            />
+          </label>
         </div>
         <span className="text-[11px] normal-case tracking-normal text-muted">
           {form.ticket_widget

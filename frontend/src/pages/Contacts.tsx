@@ -15,9 +15,19 @@ const DEFAULT_MAP_EMBED = `https://yandex.ru/map-widget/v1/?text=${encodeURIComp
 const ROUTE_URL = `https://yandex.ru/maps/?rtext=~${encodeURIComponent(ADDRESS_QUERY)}&rtt=mt`;
 
 export default function Contacts() {
-  const { lang, t, tx } = useSite();
+  const { lang, t, tx, list, pickItem } = useSite();
   const mapEmbed = t('map_embed_url') || DEFAULT_MAP_EMBED;
   const phones = usePhones();
+  const rentEmail = t('email_rent').trim();
+  const emails = [
+    { email: rentEmail, label: tx('contacts_email_rent') },
+    { email: t('email_press').trim(), label: tx('contacts_email_press') },
+    { email: t('contact_email').trim(), label: tx('contacts_email_general') },
+    ...list('contact_emails', []).map((item) => ({
+      email: pickItem(item, 'email').trim(),
+      label: pickItem(item, 'label').trim(),
+    })),
+  ].filter(({ email }) => email);
 
   return (
     <>
@@ -42,7 +52,7 @@ export default function Contacts() {
           <h2 className="font-heading text-[clamp(34px,4.4vw,64px)] font-bold uppercase leading-[0.9] tracking-[0.03em] text-balance">
             {tx('contacts_location_title')}
           </h2>
-          <dl className="mt-8 grid grid-cols-[120px_1fr] gap-x-5 gap-y-5 text-sm">
+          <dl className="mt-8 grid grid-cols-[minmax(0,120px)_minmax(0,1fr)] gap-x-5 gap-y-5 text-sm">
             <dt className="font-bold uppercase tracking-[0.08em]">
               {tx('contacts_phones')}
             </dt>
@@ -54,10 +64,14 @@ export default function Contacts() {
                 </span>
               ))}
             </dd>
-            <dt className="font-bold uppercase tracking-[0.08em]">{tx('contacts_email_rent')}</dt>
-            <dd className="leading-6 text-ink-soft">{t('email_rent')}</dd>
-            <dt className="font-bold uppercase tracking-[0.08em]">{tx('contacts_email_press')}</dt>
-            <dd className="text-ink-soft">{t('email_press')}</dd>
+            {emails.map(({ email, label }, index) => (
+              <div key={`${email}-${index}`} className="contents">
+                <dt className="break-words font-bold uppercase tracking-[0.08em]">{label || 'Email'}</dt>
+                <dd className="break-all leading-6 text-ink-soft">
+                  <a href={`mailto:${email}`} className="transition hover:text-accent">{email}</a>
+                </dd>
+              </div>
+            ))}
             <dt className="font-bold uppercase tracking-[0.08em]">{tx('contacts_metro')}</dt>
             <dd className="text-ink-soft">{t('metro_ru')}</dd>
             <dt className="font-bold uppercase tracking-[0.08em]">{tx('contacts_hours')}</dt>
@@ -74,7 +88,9 @@ export default function Contacts() {
             >
               {tx('contacts_route')} →
             </a>
-            <a href={`mailto:${t('email_rent')}`} className="inline-flex min-h-10 items-center justify-center rounded-full border border-ink bg-transparent px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink transition hover:-translate-y-0.5">{tx('contacts_write')}</a>
+            {rentEmail ? (
+              <a href={`mailto:${rentEmail}`} className="inline-flex min-h-10 items-center justify-center rounded-full border border-ink bg-transparent px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink transition hover:-translate-y-0.5">{tx('contacts_write')}</a>
+            ) : null}
           </div>
         </div>
         <div>

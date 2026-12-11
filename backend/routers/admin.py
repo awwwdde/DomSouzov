@@ -453,8 +453,10 @@ def list_events(db: Session = Depends(get_db), _: AdminUser = Depends(get_curren
     return db.query(Event).order_by(Event.sort_order).all()
 
 
-def _event_data(body: EventCreate) -> dict:
+def _event_data(body: EventCreate | EventUpdate) -> dict:
     data = body.model_dump()
+    if "duration_minutes" not in body.model_fields_set:
+        data.pop("duration_minutes", None)
     # Виджет Тикетленда и ссылка на страницу покупки взаимоисключающие:
     # при включённом виджете ссылку не сохраняем (и наоборот).
     if data.get("ticket_widget"):
@@ -838,7 +840,8 @@ def update_partner(partner_id: int, body: PartnerUpdate, db: Session = Depends(g
     p = db.query(Partner).filter_by(id=partner_id).first()
     if not p:
         raise HTTPException(404, "Not found")
-    for k, v in body.model_dump().items():
+    omitted_roles = {"role_ru", "role_en"} - body.model_fields_set
+    for k, v in body.model_dump(exclude=omitted_roles).items():
         setattr(p, k, v)
     db.commit()
     db.refresh(p)

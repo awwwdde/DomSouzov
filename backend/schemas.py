@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, PositiveInt
 from typing import Optional, List
 from datetime import datetime
 
@@ -91,6 +91,7 @@ class EventBase(BaseModel):
     is_pinned: bool = False
     pin_order: int = 0
     age_rating: Optional[str] = None
+    duration_minutes: Optional[PositiveInt] = None
     ticket_widget: bool = False
     ticket_widget_url: Optional[str] = None
     # JSON-массив доп. тегов [{ru, en}]
@@ -98,7 +99,7 @@ class EventBase(BaseModel):
 
 
 class EventCreate(EventBase):
-    pass
+    duration_minutes: PositiveInt
 
 
 class EventUpdate(EventBase):
@@ -339,6 +340,8 @@ class GalleryCategoryOut(GalleryCategoryBase):
 class PartnerBase(BaseModel):
     name_ru: str
     name_en: str
+    role_ru: Optional[str] = None
+    role_en: Optional[str] = None
     logo: Optional[str] = None
     url: str = ""
     sort_order: int = 0

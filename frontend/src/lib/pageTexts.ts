@@ -56,6 +56,7 @@ export const PAGE_TEXTS: Record<string, PageText[]> = {
     { key: 'event_label_hall', label: 'Страница события: «Зал»', ru: 'Зал', en: 'Hall' },
     { key: 'event_label_category', label: 'Страница события: «Категория»', ru: 'Категория', en: 'Category' },
     { key: 'event_label_age', label: 'Страница события: «Возраст»', ru: 'Возраст', en: 'Age' },
+    { key: 'event_label_duration', label: 'Страница события: «Продолжительность»', ru: 'Продолжительность', en: 'Duration' },
     { key: 'event_all', label: 'Страница события: кнопка «Вся афиша»', ru: 'Вся афиша', en: 'Full programme' },
     { key: 'event_about', label: 'Страница события: «О программе»', ru: 'О программе', en: 'About the programme' },
     { key: 'event_related', label: 'Страница события: «Похожие события»', ru: 'Похожие события', en: 'Related events' },
@@ -98,6 +99,7 @@ export const PAGE_TEXTS: Record<string, PageText[]> = {
     { key: 'gallery_empty_all', label: 'Галерея пуста', ru: 'Снимки появятся здесь, как только их добавят в админке.', en: 'Photos will appear here once added in the CMS.' },
   ],
   organizers: [
+    { key: 'organizers_partners_title', label: 'Заголовок блока партнёров', ru: 'Наши партнёры', en: 'Our partners' },
     { key: 'organizers_title', label: 'organizers_title', ru: 'Организаторам', en: 'For Organizers' },
     { key: 'organizers_lead', label: 'Подзаголовок страницы', ru: 'Колонный, Октябрьский и Малый залы Дома Союзов — для концертов, церемоний, форумов и съёмок. Историческая архитектура в центре Москвы, акустика класса A, вместимость до 1 200 гостей и собственная техническая команда.', en: 'The Hall of Columns, the October and Small halls of the House of Unions — for concerts, ceremonies, forums and filming. Historic architecture in the heart of Moscow, class A acoustics, capacity up to 1,200 guests and an in-house technical crew.' },
     { key: 'org_kicker', label: 'Надпись над заголовком', ru: 'Главная · Организаторам', en: 'Home · For Organizers' },
@@ -179,6 +181,7 @@ export const PAGE_TEXTS: Record<string, PageText[]> = {
     { key: 'contacts_phones', label: 'Подпись «Телефоны»', ru: 'Телефоны', en: 'Phones' },
     { key: 'contacts_email_rent', label: 'Подпись email для залов', ru: 'Залы и мероприятия', en: 'Venues' },
     { key: 'contacts_email_press', label: 'Подпись email для прессы', ru: 'Пресса', en: 'Press' },
+    { key: 'contacts_email_general', label: 'Подпись общего email', ru: 'Общие вопросы', en: 'General enquiries' },
     { key: 'contacts_metro', label: 'Подпись «Метро»', ru: 'Метро', en: 'Metro' },
     { key: 'contacts_hours', label: 'Подпись «Часы»', ru: 'Часы', en: 'Hours' },
     { key: 'contacts_route', label: 'Кнопка «Построить маршрут»', ru: 'Построить маршрут', en: 'Directions' },

@@ -56,7 +56,7 @@ class MediaVariant(Base):
     id = Column(Integer, primary_key=True)
     filename = Column(String, nullable=False, index=True)
     width = Column(Integer, nullable=False)
-    fmt = Column(String, nullable=False)  # 'webp' | 'jpeg' | 'png'
+    fmt = Column(String, nullable=False)  # 'webp' | 'jpeg' | 'png', с суффиксом для обрезанных копий
     content_type = Column(String, nullable=False)
     data = Column(LargeBinary, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -141,6 +141,7 @@ class Event(Base):
     is_pinned = Column(Boolean, default=False)
     pin_order = Column(Integer, default=0)
     age_rating = Column(String, nullable=True)  # "0+", "6+", "12+", "16+", "18+"
+    duration_minutes = Column(Integer, nullable=True)
     # Виджет Тикетленда вместо ссылки на внешнюю страницу покупки:
     # при включённом флаге ticket_url не используется (взаимоисключающие).
     ticket_widget = Column(Boolean, default=False)
@@ -311,6 +312,8 @@ class Partner(Base):
     id = Column(Integer, primary_key=True)
     name_ru = Column(String, nullable=False)
     name_en = Column(String, nullable=False)
+    role_ru = Column(String, nullable=True)
+    role_en = Column(String, nullable=True)
     logo = Column(String, nullable=True)
     url = Column(String, nullable=False, default="")
     sort_order = Column(Integer, default=0)

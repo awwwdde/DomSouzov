@@ -60,7 +60,7 @@ type ListSubField = {
   /** false → одно поле без RU/EN (номер, индекс). По умолчанию true. */
   bilingual?: boolean;
   /** 'image' → загрузка картинки; 'icon' → выбор иконки Lucide (строка-имя). */
-  type?: 'text' | 'image' | 'icon';
+  type?: 'text' | 'email' | 'image' | 'icon';
   /** Высота многострочного поля, по умолчанию 3. */
   rows?: number;
 };
@@ -429,9 +429,27 @@ const BASE_PAGES: PageDef[] = [
             ],
           },
           { key: 'phone', label: 'Телефон (один, запасной)', type: 'text', single: true, hint: 'Используется, только если список «Телефоны» выше пуст.' },
-          { key: 'email_rent', label: 'Email — залы и мероприятия', type: 'text', single: true },
-          { key: 'email_press', label: 'Email — пресс-служба', type: 'text', single: true },
-          { key: 'contact_email', label: 'Email — общий (резервный для подвала)', type: 'text', single: true },
+        ],
+      },
+      {
+        title: 'Официальные почты',
+        fields: [
+          { key: 'email_rent', label: 'Email для залов и мероприятий', type: 'text', single: true, hint: 'Используется в кнопке «Написать» и как резервный получатель заявок организаторов.' },
+          { key: 'contacts_email_rent', label: 'Название почты для залов и мероприятий', type: 'text' },
+          { key: 'email_press', label: 'Email пресс-службы', type: 'text', single: true },
+          { key: 'contacts_email_press', label: 'Название почты пресс-службы', type: 'text' },
+          { key: 'contact_email', label: 'Общий email', type: 'text', single: true, hint: 'Также выводится в подвале сайта.' },
+          { key: 'contacts_email_general', label: 'Название общей почты', type: 'text' },
+          {
+            key: 'contact_emails',
+            label: 'Дополнительные почты',
+            type: 'list',
+            itemLabel: 'Добавить почту',
+            itemFields: [
+              { key: 'label', label: 'Название' },
+              { key: 'email', label: 'Email', type: 'email', bilingual: false },
+            ],
+          },
         ],
       },
       {
@@ -1278,7 +1296,7 @@ function ListEditor({
                     <div key={sf.key} className="grid gap-1.5">
                       <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">{sf.label}</span>
                       <input
-                        type="text"
+                        type={sf.type === 'email' ? 'email' : 'text'}
                         value={raw}
                         onChange={(e) => updateItem(idx, { [sf.key]: e.target.value })}
                         className="min-h-10 w-full rounded-lg border border-line bg-white px-3 outline-none transition focus:border-ink"

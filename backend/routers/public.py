@@ -555,6 +555,7 @@ def _event_out(db: Session, e: Event) -> dict:
         "ticket_widget": bool(getattr(e, "ticket_widget", False)),
         "ticket_widget_url": getattr(e, "ticket_widget_url", None),
         "age_rating": getattr(e, "age_rating", None),
+        "duration_minutes": e.duration_minutes,
         "is_pinned": bool(getattr(e, "is_pinned", False)),
         "pin_order": int(getattr(e, "pin_order", 0) or 0),
         "gallery": gallery,
@@ -784,6 +785,7 @@ def _partner_out(p: Partner) -> dict:
     return {
         "id": p.id,
         "name": {"ru": p.name_ru, "en": p.name_en},
+        "role": {"ru": p.role_ru or "", "en": p.role_en or ""},
         "logo": p.logo,
         "url": p.url or "",
         "sort_order": p.sort_order,

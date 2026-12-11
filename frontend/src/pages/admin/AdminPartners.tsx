@@ -7,6 +7,8 @@ const EMPTY = {
   id: 0,
   name_ru: '',
   name_en: '',
+  role_ru: '',
+  role_en: '',
   logo: '',
   url: '',
   sort_order: 0,
@@ -17,7 +19,7 @@ export default function AdminPartners() {
   return (
     <AdminCrudPage
       title="Партнёры"
-      subtitle="ЛОГОТИПЫ · ССЫЛКИ"
+      subtitle="ЛОГОТИПЫ · РОЛИ · ССЫЛКИ"
       columns={[
         {
           key: 'logo',
@@ -30,6 +32,7 @@ export default function AdminPartners() {
             ),
         },
         { key: 'name_ru', label: 'Название (RU)' },
+        { key: 'role_ru', label: 'Роль' },
         { key: 'url', label: 'URL' },
         { key: 'sort_order', label: 'Порядок' },
         { key: 'is_active', label: 'Активно', render: (r: typeof EMPTY) => (r.is_active ? '✓' : '✗') },
@@ -58,6 +61,8 @@ function PartnerForm({ item, onSave, onCancel }: { item: unknown; onSave: () => 
         ...form,
         sort_order: Number(form.sort_order) || 0,
         logo: form.logo || null,
+        role_ru: form.role_ru?.trim() || null,
+        role_en: form.role_en?.trim() || null,
       };
       if (form.id) await adminApi.updatePartner(form.id, payload);
       else await adminApi.createPartner(payload);
@@ -81,7 +86,21 @@ function PartnerForm({ item, onSave, onCancel }: { item: unknown; onSave: () => 
           <input value={form.name_en} onChange={setField('name_en')} required />
         </div>
       </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <label className="grid gap-2">
+          Роль (RU)
+          <input value={form.role_ru ?? ''} onChange={setField('role_ru')} placeholder="Информационный партнёр" />
+        </label>
+        <label className="grid gap-2">
+          Role (EN)
+          <input value={form.role_en ?? ''} onChange={setField('role_en')} placeholder="Media partner" />
+        </label>
+      </div>
       <ImageUpload label="Логотип" value={form.logo} onChange={(url) => setForm((p) => ({ ...p, logo: url }))} />
+      <p className="-mt-2 text-[11px] text-muted">
+        Поле логотипа на сайте — 152 × 48 px. Подойдёт SVG или прозрачный PNG в двойном размере (до 304 × 96 px).
+        Обрежьте пустые поля внутри файла и сохраните пропорции знака.
+      </p>
       <div className="grid gap-2">
         <label>Сайт партнёра (https://…)</label>
         <input value={form.url} onChange={setField('url')} placeholder="https://example.org" type="url" />

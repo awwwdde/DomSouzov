@@ -9,6 +9,7 @@ import Seo from '../components/Seo';
 import { RevealSection } from '../components/Reveal';
 import HallStats from '../components/HallStats';
 import Lightbox from '../components/Lightbox';
+import PartnersSection from '../components/PartnersSection';
 import { submitOrganizerRequest } from '../api/client';
 import { imgAttrs } from '../lib/img';
 import type { Hall } from '../types';
@@ -179,6 +180,8 @@ export default function Organizers() {
           </div>
         ) : null}
       </RevealSection>
+
+      <PartnersSection partners={content?.partners ?? []} lang={lang} showRoles />
 
       <AnimatePresence>
         {modalOpen ? <RequestModal lang={lang} onClose={() => setModalOpen(false)} /> : null}

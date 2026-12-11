@@ -2,7 +2,7 @@ import { useParams, Link } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useSite } from '../context/SiteContext';
-import type { NewsArticle } from '../types';
+import type { NewsArticle, NewsMedia } from '../types';
 import { getNewsItem } from '../api/client';
 import { PageKicker } from '../components/PageKicker';
 import Seo, { SITE_NAME, SITE_URL } from '../components/Seo';
@@ -22,7 +22,7 @@ function mediaUrl(path: string) {
 
 export default function NewsDetail() {
   const { id } = useParams<{ id: string }>();
-  const { lang, content, t, tx } = useSite();
+  const { lang, content, tx } = useSite();
   const [article, setArticle] = useState<NewsArticle | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
@@ -86,6 +86,59 @@ export default function NewsDetail() {
       setLightboxOpen(true);
     }
   };
+
+  const firstMedia = gallery[0] ?? (article.image ? { url: article.image, type: 'image' as const } : null);
+  const hasGalleryTail = gallery.length > 1;
+  const renderMedia = (media: NewsMedia, index: number, pinned = false) => {
+    const height = pinned ? 'lg:max-h-[max(14rem,calc(100svh-8rem))]' : '';
+    const key = `${media.url}-${index}`;
+    const animation = {
+      variants: fadeUp(reduced),
+      initial: 'hidden',
+      whileInView: 'show',
+      viewport: { once: true, amount: 0.15 },
+      transition: reduced ? { duration: 0 } : transitionBase,
+    };
+
+    if (media.type === 'video') {
+      return (
+        <motion.div key={key} className="w-full overflow-hidden border border-line bg-ink" {...animation}>
+          <video
+            src={mediaUrl(media.url)}
+            controls
+            playsInline
+            preload="metadata"
+            className={`w-full object-contain ${height}`}
+          />
+        </motion.div>
+      );
+    }
+
+    const image = (
+      <img
+        {...imgAttrs(mediaUrl(media.url), '(min-width:1024px) 55vw, 100vw', 1024)}
+        alt={l(article.title)}
+        loading={pinned ? 'eager' : 'lazy'}
+        decoding="async"
+        className={`w-full object-contain transition duration-700 group-hover:scale-[1.02] ${height}`}
+      />
+    );
+
+    return gallery.length > 0 ? (
+      <motion.button
+        key={key}
+        type="button"
+        onClick={() => openImage(media.url)}
+        className="group block w-full overflow-hidden border border-line bg-paper-soft"
+        {...animation}
+      >
+        {image}
+      </motion.button>
+    ) : (
+      <div className="w-full overflow-hidden border border-line bg-paper-soft">{image}</div>
+    );
+  };
+  const credit = <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{photoCredit}</p>;
 
   return (
     <>
@@ -154,84 +207,8 @@ export default function NewsDetail() {
         </div>
       </header>
 
-      {/* Раскладка (ПК):                              Моб. порядок:
-            ┌ обложка ─┬ инфо ─┐                         обложка
-            ├ галерея ─┼ текст ┤                         текст
-            └──────────┴───────┘                         галерея → инфо
-          Текст справа-внизу «прилипает» (sticky): при 100+ фото слева
-          текст остаётся на месте. Длинный текст решается сам — текст и
-          галерея растут вниз в своих рядах. */}
-      {/* Раскладка ПК: слева обложка + галерея (растут вниз), справа —
-          текст + инфо, «прилипающие» (sticky) при скролле. Левая медиа-колонка
-          выше правой, поэтому у sticky-колонки есть место — она корректно
-          фиксируется под хедером, а не уезжает за него. */}
-      <section className="mx-auto grid max-w-[1600px] gap-10 px-5 py-12 md:px-12 lg:grid-cols-[1fr_minmax(0,640px)] lg:items-start lg:gap-x-14">
-        {/* Левая колонка: серия фото/видео (обложку отдельно не показываем —
-            материал начинается с первого фото из загруженной серии). При
-            отсутствии галереи используем обложку как единственное медиа. */}
-        <div className="flex flex-col gap-8">
-          {gallery.length > 0 ? (
-            <div className="flex flex-col gap-4">
-              {gallery.map((m, gi) =>
-                m.type === 'video' ? (
-                  <motion.div
-                    key={`${m.url}-${gi}`}
-                    className="w-full overflow-hidden border border-line bg-ink"
-                    variants={fadeUp(reduced)}
-                    initial="hidden"
-                    whileInView="show"
-                    viewport={{ once: true, amount: 0.15 }}
-                    transition={reduced ? { duration: 0 } : transitionBase}
-                  >
-                    <video
-                      src={mediaUrl(m.url)}
-                      controls
-                      playsInline
-                      preload="metadata"
-                      className="w-full"
-                    />
-                  </motion.div>
-                ) : (
-                  <motion.button
-                    key={`${m.url}-${gi}`}
-                    type="button"
-                    onClick={() => openImage(m.url)}
-                    className="group block w-full overflow-hidden border border-line bg-paper-soft"
-                    variants={fadeUp(reduced)}
-                    initial="hidden"
-                    whileInView="show"
-                    viewport={{ once: true, amount: 0.15 }}
-                    transition={reduced ? { duration: 0 } : transitionBase}
-                  >
-                    <img
-                      {...imgAttrs(mediaUrl(m.url), '(min-width:1024px) 55vw, 100vw', 1024)}
-                      alt={l(article.title)}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full object-cover transition duration-700 group-hover:scale-[1.02]"
-                    />
-                  </motion.button>
-                )
-              )}
-            </div>
-          ) : article.image ? (
-            <div className="w-full overflow-hidden border border-line bg-paper-soft">
-              <img
-                {...imgAttrs(mediaUrl(article.image), '(min-width:1024px) 55vw, 100vw', 1024)}
-                alt={l(article.title)}
-                loading="lazy"
-                decoding="async"
-                className="w-full object-cover"
-              />
-            </div>
-          ) : null}
-          {gallery.length > 0 || article.image ? (
-            <p className="-mt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{photoCredit}</p>
-          ) : null}
-        </div>
-
-        {/* Правая колонка: текст + инфо — sticky на ПК */}
-        <div className="flex flex-col gap-8 border-t border-line pt-8 lg:sticky lg:top-28 lg:self-start lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+      <section className={`mx-auto grid w-full max-w-[1600px] gap-4 px-5 py-12 md:px-12 lg:gap-x-14 ${firstMedia ? 'lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]' : 'lg:max-w-[736px]'}`}>
+        <div className={`min-w-0 pb-6 ${firstMedia ? 'lg:col-start-2 lg:row-start-1 lg:border-l lg:border-line lg:pl-8' : ''}`}>
           {/* Текст статьи */}
           <div className="space-y-4 text-justify text-[16px] leading-[1.75] text-ink-soft [text-align-last:start]">
             {contentBlocks.length > 0
@@ -255,7 +232,7 @@ export default function NewsDetail() {
           </div>
 
           {/* Инфо о новости: дата, рубрика, кнопка */}
-          <aside className="flex flex-col gap-6 border-t border-line pt-8">
+          <aside className="mt-8 flex flex-col gap-6 border-t border-line pt-8">
             <dl className="grid gap-4 text-sm">
               <div>
                 <dt className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted">{tx('news_label_date')}</dt>
@@ -269,6 +246,22 @@ export default function NewsDetail() {
             <ActionButton to="/news" text={tx('news_all')} />
           </aside>
         </div>
+
+        {firstMedia ? (
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+            {/* Первая фотография закреплена на высоту строки с текстом. */}
+            <div className="flex flex-col gap-4 lg:sticky lg:top-28">
+              {renderMedia(firstMedia, 0, true)}
+              {!hasGalleryTail ? credit : null}
+            </div>
+          </div>
+        ) : null}
+        {hasGalleryTail ? (
+          <div className="flex min-w-0 flex-col gap-4 lg:col-start-1">
+            {gallery.slice(1).map((media, index) => renderMedia(media, index + 1))}
+            {credit}
+          </div>
+        ) : null}
       </section>
 
       {/* Похожие новости */}

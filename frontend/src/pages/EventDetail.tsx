@@ -276,6 +276,14 @@ export default function EventDetail() {
                 <dd className="mt-1 text-ink-soft">{event.age_rating}</dd>
               </div>
             ) : null}
+            {event.duration_minutes ? (
+              <div>
+                <dt className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted">
+                  {tx('event_label_duration')}
+                </dt>
+                <dd className="mt-1 text-ink-soft">{formatDuration(event.duration_minutes, lang)}</dd>
+              </div>
+            ) : null}
           </dl>
           <TicketButton
             event={event}
@@ -342,6 +350,15 @@ export default function EventDetail() {
       ) : null}
     </>
   );
+}
+
+function formatDuration(totalMinutes: number, lang: 'ru' | 'en'): string {
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return [
+    hours ? `${hours} ${lang === 'ru' ? 'ч' : 'h'}` : '',
+    minutes ? `${minutes} ${lang === 'ru' ? 'мин' : 'min'}` : '',
+  ].filter(Boolean).join(' ');
 }
 
 /** Лента «Похожие события»: листается вправо-влево (свайп, тачпад, стрелки). */
